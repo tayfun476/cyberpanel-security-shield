@@ -1,0 +1,845 @@
+{% extends "baseTemplate/index.html" %}
+{% load i18n %}
+{% block title %}Güvenlik Kalkanı & CPU Koruyucu - CyberPanel{% endblock %}
+
+{% block content %}
+<style>
+    .sg-wrap { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+    .sg-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 22px 26px; border-radius: 12px; box-shadow: 0 4px 16px rgba(15,23,42,0.15); }
+    .sg-header h2 { margin: 0 0 6px 0; font-size: 22px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .sg-header p { margin: 0; color: #94a3b8; font-size: 13.5px; }
+    .sg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .sg-btn { border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; }
+    .sg-btn-primary { background: #3b82f6; color: #fff; }
+    .sg-btn-primary:hover { background: #2563eb; }
+    .sg-btn-danger { background: #ef4444; color: #fff; }
+    .sg-btn-danger:hover { background: #dc2626; }
+    .sg-btn-success { background: #10b981; color: #fff; }
+    .sg-btn-success:hover { background: #059669; }
+    .sg-btn-warning { background: #f59e0b; color: #fff; }
+    .sg-btn-warning:hover { background: #d97706; }
+
+    .sg-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .sg-card { background: var(--bg-secondary, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .sg-stat-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .sg-stat-val { font-size: 26px; font-weight: 800; color: var(--text-primary, #0f172a); margin-bottom: 6px; }
+    .sg-stat-sub { font-size: 12.5px; color: #64748b; }
+
+    .sg-progress { width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .sg-progress-bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+    .sg-grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; margin-bottom: 22px; }
+    @media (max-width: 1024px) { .sg-grid-2 { grid-template-columns: 1fr; } }
+
+    .sg-section-title { font-size: 15px; font-weight: 700; color: var(--text-primary, #0f172a); margin: 0 0 14px 0; display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border-color, #e2e8f0); }
+    .sg-badge { padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; display: inline-block; }
+    .sg-badge-ok { background: #d1fae5; color: #065f46; }
+    .sg-badge-crit { background: #fee2e2; color: #991b1b; }
+    .sg-badge-warn { background: #fef3c7; color: #92400e; }
+    .sg-badge-info { background: #dbeafe; color: #1e40af; }
+
+    .sg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sg-table th { text-align: left; padding: 10px 12px; background: #f8fafc; color: #475569; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+    .sg-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .sg-table tr:hover td { background: rgba(59,130,246,0.03); }
+
+    .sg-form-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; }
+    .sg-form-row:last-child { border-bottom: none; }
+    .sg-input { width: 90px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; text-align: right; }
+    .sg-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .sg-switch input { opacity: 0; width: 0; height: 0; }
+    .sg-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+    .sg-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .sg-slider { background-color: #10b981; }
+    input:checked + .sg-slider:before { transform: translateX(20px); }
+
+    .sg-alert-banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13.5px; font-weight: 600; display: none; }
+</style>
+
+<div class="sg-wrap">
+    <div class="sg-header">
+        <div>
+            <h2><i class="fas fa-shield-virus" style="color:#38bdf8;"></i> Güvenlik Kalkanı & CPU Koruyucu (Security Shield)</h2>
+            <p>Gerçek zamanlı Rootkit / Backdoor taraması, otomatik zararlı imhası, 3 dakikalık rutin Cron denetimi ve %100 CPU kilitlenme önleyici.</p>
+            <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;color:#34d399;">
+                <i class="fas fa-code"></i> Geliştirici: <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Tayfun Taşkın (tayfuntaskin.com.tr)</a> — Sürüm v4.0
+            </div>
+        </div>
+        <div class="sg-actions">
+            <button class="sg-btn sg-btn-primary" onclick="sgRunScan()" id="btnScan">
+                <i class="fas fa-magnifying-glass"></i> Şimdi Güvenlik Taraması Yap
+            </button>
+            <button class="sg-btn sg-btn-danger" onclick="sgRemediate()" id="btnRemediate">
+                <i class="fas fa-broom"></i> Tespit Edilen Zararlıları Temizle
+            </button>
+            <button class="sg-btn sg-btn-warning" onclick="sgEnforceCPU()" id="btnCpuGuard">
+                <i class="fas fa-microchip"></i> CPU Dengeleyiciyi Çalıştır
+            </button>
+        </div>
+    </div>
+
+    <div id="sgAlert" class="sg-alert-banner"></div>
+
+    <!-- 4 Status Cards -->
+    <div class="sg-grid-4">
+        <div class="sg-card">
+            <div class="sg-stat-title">
+                <span>GÜVENLİK DURUMU</span>
+                <i class="fas fa-shield-halved" style="color:#10b981;"></i>
+            </div>
+            <div class="sg-stat-val" id="statSecStatus">Yükleniyor...</div>
+            <div class="sg-stat-sub" id="statLastScan">Son tarama: -</div>
+        </div>
+
+        <div class="sg-card">
+            <div class="sg-stat-title">
+                <span>ANLIK CPU & LOAD</span>
+                <i class="fas fa-microchip" style="color:#3b82f6;"></i>
+            </div>
+            <div class="sg-stat-val" id="statCpuVal">-%</div>
+            <div class="sg-stat-sub" id="statLoadVal">Load Avg: -</div>
+            <div class="sg-progress"><div id="barCpu" class="sg-progress-bar" style="width:0%;background:#3b82f6;"></div></div>
+        </div>
+
+        <div class="sg-card">
+            <div class="sg-stat-title">
+                <span>RAM KULLANIMI</span>
+                <i class="fas fa-memory" style="color:#8b5cf6;"></i>
+            </div>
+            <div class="sg-stat-val" id="statMemVal">-%</div>
+            <div class="sg-stat-sub" id="statMemSub">- / - MB</div>
+            <div class="sg-progress"><div id="barMem" class="sg-progress-bar" style="width:0%;background:#8b5cf6;"></div></div>
+        </div>
+
+        <div class="sg-card">
+            <div class="sg-stat-title">
+                <span>AKTİF KORUMA SERVİSLERİ</span>
+                <i class="fas fa-robot" style="color:#f59e0b;"></i>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                    <span>Rutin Cron Kalkanı (3 dk):</span>
+                    <span id="badgeCron" class="sg-badge sg-badge-ok">Aktif</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                    <span>CPU %100 Önleyici:</span>
+                    <span id="badgeCpuGuard" class="sg-badge sg-badge-ok">Aktif</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                    <span>Fail2Ban SSH Koruması:</span>
+                    <span id="badgeF2B" class="sg-badge sg-badge-ok">Aktif</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sg-grid-2">
+        <!-- Left: Detected Threats & Active Scan Results -->
+        <div class="sg-card">
+            <div class="sg-section-title">
+                <span><i class="fas fa-radar" style="color:#ef4444;margin-right:6px;"></i> Zararlı Yazılım & Rootkit Tarama Sonuçları</span>
+                <span id="threatCountBadge" class="sg-badge sg-badge-ok">0 Tehdit</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>Seviye</th>
+                            <th>Kategori</th>
+                            <th>Hedef / PID</th>
+                            <th>Açıklama</th>
+                        </tr>
+                    </thead>
+                    <tbody id="threatsTableBody">
+                        <tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">Veriler yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sg-section-title" style="margin-top:26px;">
+                <span><i class="fas fa-gauge-high" style="color:#3b82f6;margin-right:6px;"></i> En Çok CPU & RAM Tüketen İşlemler (Canlı)</span>
+                <button class="sg-btn sg-btn-primary" style="padding:4px 10px;font-size:11.5px;" onclick="sgLoadStatus()"><i class="fas fa-rotate"></i> Yenile</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="sg-table">
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th>Kullanıcı</th>
+                            <th>CPU %</th>
+                            <th>RAM %</th>
+                            <th>Nice</th>
+                            <th>İşlem / Komut</th>
+                            <th>Müdahale</th>
+                        </tr>
+                    </thead>
+                    <tbody id="procsTableBody">
+                        <tr><td colspan="7" style="text-align:center;color:#64748b;padding:20px;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right: Protection Settings & Automation Config -->
+        <div class="sg-card">
+            <div class="sg-section-title">
+                <span><i class="fas fa-sliders" style="color:#10b981;margin-right:6px;"></i> Otomatik Koruma & CPU Sınır Ayarları</span>
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Rutin Cron Taraması (Her 3 Dakikada Bir)</strong>
+                    <div style="font-size:12px;color:#64748b;">Arka planda sunucuyu tarar ve yeni saldırıları engeller.</div>
+                </div>
+                <label class="sg-switch">
+                    <input type="checkbox" id="cfgCronEnabled" checked>
+                    <span class="sg-slider"></span>
+                </label>
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Otomatik Zararlı Temizleme (Auto-Remediate)</strong>
+                    <div style="font-size:12px;color:#64748b;">Tespit edilen backdoor, sahte root ve gizli süreçleri anında siler.</div>
+                </div>
+                <label class="sg-switch">
+                    <input type="checkbox" id="cfgAutoRemediate" checked>
+                    <span class="sg-slider"></span>
+                </label>
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>CPU %100 Kilitlenme Önleyici (CPU Guard)</strong>
+                    <div style="font-size:12px;color:#64748b;">Aşırı yüklenen işlemleri otomatik yavaşlatır (renice/ionice) veya sınırlar.</div>
+                </div>
+                <label class="sg-switch">
+                    <input type="checkbox" id="cfgCpuGuardEnabled" checked>
+                    <span class="sg-slider"></span>
+                </label>
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Bilinmeyen Yüksek CPU İşlemlerini Sonlandır</strong>
+                    <div style="font-size:12px;color:#64748b;">Sistem servisi olmayan şüpheli işlem CPU'yu kilitlerse öldürür.</div>
+                </div>
+                <label class="sg-switch">
+                    <input type="checkbox" id="cfgKillUnknown" checked>
+                    <span class="sg-slider"></span>
+                </label>
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Maksimum Toplam CPU Eşiği (%)</strong>
+                    <div style="font-size:12px;color:#64748b;">Bu eşik aşıldığında agresif CPU koruma devreye girer.</div>
+                </div>
+                <input type="number" id="cfgMaxCpu" class="sg-input" value="85" min="40" max="99">
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Tek İşlem CPU Frenleme Limiti (%)</strong>
+                    <div style="font-size:12px;color:#64748b;">Bu değeri aşan işlem otomatik düşük önceliğe (nice +19) çekilir.</div>
+                </div>
+                <input type="number" id="cfgProcCpu" class="sg-input" value="75" min="20" max="99">
+            </div>
+
+            <div class="sg-form-row">
+                <div>
+                    <strong>Site Başına Maksimum Eşzamanlı PHP (lsphp)</strong>
+                    <div style="font-size:12px;color:#64748b;">Bir sitenin saldırı alıp tüm CPU'yu tüketmesini önler.</div>
+                </div>
+                <input type="number" id="cfgMaxLsphp" class="sg-input" value="12" min="4" max="60">
+            </div>
+
+            <div style="margin-top:16px;">
+                <button class="sg-btn sg-btn-success" style="width:100%;justify-content:center;" onclick="sgSaveConfig()">
+                    <i class="fas fa-floppy-disk"></i> Ayarları Kaydet ve Korumayı Güncelle
+                </button>
+            </div>
+
+            <!-- Event Log -->
+            <div class="sg-section-title" style="margin-top:26px;">
+                <span><i class="fas fa-clock-rotate-left" style="color:#f59e0b;margin-right:6px;"></i> Güvenlik & Müdahale Geçmişi</span>
+            </div>
+            <div id="eventsContainer" style="max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+                <div style="text-align:center;color:#64748b;padding:14px;">Kayıtlar yükleniyor...</div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- AI Bot Blocker & Traffic Reducer (v4.0) -->
+    <div class="sg-card" style="margin-top:20px;border:1.5px solid #0ea5e9;">
+        <div class="sg-section-title">
+            <span><i class="fas fa-robot" style="color:#0ea5e9;margin-right:6px;"></i> Yapay Zeka (AI) Bot Engelleyici &amp; Trafik Azaltıcı (v4.0)</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span id="aiShieldStatusBadge" class="sg-badge sg-badge-ok">Yükleniyor...</span>
+                <button class="sg-btn sg-btn-primary" style="padding:6px 12px;font-size:12px;" id="btnAiScan" onclick="sgAiScan()">
+                    <i class="fas fa-rotate"></i> Logları Tara
+                </button>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px;">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                <div style="font-size:11.5px;color:#64748b;font-weight:600;text-transform:uppercase;">AI &amp; Scraper İstekleri</div>
+                <div id="aiKpiHits" style="font-size:22px;font-weight:800;color:#0f172a;margin-top:4px;">0</div>
+                <div id="aiKpiBlocked" style="font-size:12px;color:#059669;margin-top:2px;">0 istek 403 ile engellendi</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                <div style="font-size:11.5px;color:#64748b;font-weight:600;text-transform:uppercase;">Bot Trafik Payı</div>
+                <div id="aiKpiShare" style="font-size:22px;font-weight:800;color:#ea580c;margin-top:4px;">%0</div>
+                <div style="font-size:12px;color:#64748b;margin-top:2px;">PHP &amp; CPU tasarruf oranı</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                <div style="font-size:11.5px;color:#64748b;font-weight:600;text-transform:uppercase;">Tüketilen Trafik (Bant)</div>
+                <div id="aiKpiBw" style="font-size:22px;font-weight:800;color:#0284c7;margin-top:4px;">0 MB</div>
+                <div id="aiKpiRules" style="font-size:12px;color:#64748b;margin-top:2px;">0 aktif bot kuralı</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+                <div style="font-size:11.5px;color:#64748b;font-weight:600;text-transform:uppercase;">Fail2Ban Bot IP Banı</div>
+                <div id="aiKpiF2b" style="font-size:22px;font-weight:800;color:#dc2626;margin-top:4px;">0</div>
+                <div id="aiKpiF2bStatus" style="font-size:12px;color:#64748b;margin-top:2px;">cyberpanel-aibot jail</div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start;">
+            <!-- Left: Settings & Controls -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;">
+                <div style="font-weight:700;font-size:14px;color:#0f172a;margin-bottom:10px;">
+                    <i class="fas fa-sliders" style="color:#0ea5e9;margin-right:6px;"></i> Engelleme Politikası (OpenLiteSpeed + Fail2Ban)
+                </div>
+
+                <div class="sg-form-row">
+                    <div>
+                        <strong>AI Bot Kalkanı (Ana Şalter)</strong>
+                        <div style="font-size:12px;color:#64748b;">Tüm sitelerde OpenLiteSpeed kenar engellemesini (HTTP 403) açar.</div>
+                    </div>
+                    <input type="checkbox" id="cfgAiEnabled" checked style="width:18px;height:18px;cursor:pointer;">
+                </div>
+
+                <div class="sg-form-row">
+                    <div>
+                        <strong>AI Eğitim &amp; LLM Botları (32 Bot)</strong>
+                        <div style="font-size:12px;color:#64748b;">GPTBot, ClaudeBot, Bytespider, meta-externalagent, CCBot, PerplexityBot, Amazonbot...</div>
+                    </div>
+                    <input type="checkbox" id="cfgAiTraining" checked style="width:18px;height:18px;cursor:pointer;">
+                </div>
+
+                <div class="sg-form-row">
+                    <div>
+                        <strong>Agresif SEO &amp; Kazıyıcı Botlar (17 Bot)</strong>
+                        <div style="font-size:12px;color:#64748b;">PetalBot, SemrushBot, AhrefsBot, MJ12bot, DotBot, Barkrowler, Kaupr, ShapBot...</div>
+                    </div>
+                    <input type="checkbox" id="cfgAiSeo" checked style="width:18px;height:18px;cursor:pointer;">
+                </div>
+
+                <div class="sg-form-row">
+                    <div>
+                        <strong>Ham Script Kazıyıcılar (6 Bot)</strong>
+                        <div style="font-size:12px;color:#64748b;">Scrapy, HTTrack, WebCopier, libwww-perl, Go-http-client, python-requests</div>
+                    </div>
+                    <input type="checkbox" id="cfgAiScripts" style="width:18px;height:18px;cursor:pointer;">
+                </div>
+
+                <div class="sg-form-row">
+                    <div>
+                        <strong>Fail2Ban Otomatik IP Ban (24 Saat)</strong>
+                        <div style="font-size:12px;color:#64748b;">5 dk içinde 15+ kez 403 alan ısrarcı bot IP'lerini iptables ile keser.</div>
+                    </div>
+                    <input type="checkbox" id="cfgAiF2b" checked style="width:18px;height:18px;cursor:pointer;">
+                </div>
+
+                <div style="margin-top:10px;display:grid;gap:8px;">
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:#334155;">Özel Engellenecek Botlar (virgülle ayırın)</label>
+                        <input type="text" id="cfgAiBlacklist" class="sg-input" style="width:100%;margin-top:4px;" placeholder="Örn: MyBadBot, AggressiveCrawler">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:#334155;">Özel İzin Verilecek Botlar (Whitelist)</label>
+                        <input type="text" id="cfgAiWhitelist" class="sg-input" style="width:100%;margin-top:4px;" placeholder="Örn: OAI-SearchBot, PerplexityBot">
+                    </div>
+                </div>
+
+                <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:11.5px;color:#065f46;">
+                    <i class="fas fa-shield-check"></i> <strong>Korumalı Botlar Asla Engellenmez:</strong> Googlebot, Bingbot, YandexBot, WhatsApp, LinkedInBot, Twitterbot, Facebook önizleme botu ve Let's Encrypt SSL yenileme.
+                </div>
+
+                <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="sg-btn sg-btn-success" style="flex:1;justify-content:center;" id="btnAiApply" onclick="sgAiApply()">
+                        <i class="fas fa-bolt"></i> Kalkanı Tüm Sitelere Uygula
+                    </button>
+                    <button class="sg-btn sg-btn-danger" style="padding:8px 14px;" id="btnAiRemove" onclick="sgAiRemove()">
+                        <i class="fas fa-power-off"></i> Kaldır
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Detected Bots & Sites Table -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;">
+                    <table class="sg-table">
+                        <thead>
+                            <tr>
+                                <th>Tespit Edilen Bot</th>
+                                <th>Kategori</th>
+                                <th>İstek</th>
+                                <th>403 Engelli</th>
+                                <th>Trafik</th>
+                                <th>Kural</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aiBotsTableBody">
+                            <tr><td colspan="6" style="text-align:center;padding:14px;color:#64748b;">Loglar analiz ediliyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;">
+                    <table class="sg-table">
+                        <thead>
+                            <tr>
+                                <th>Site (Domain)</th>
+                                <th>Toplam İstek</th>
+                                <th>Bot İsteği</th>
+                                <th>403 Engelli</th>
+                                <th>Kalkan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aiSitesTableBody">
+                            <tr><td colspan="5" style="text-align:center;padding:14px;color:#64748b;">Yükleniyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="aiBannedIpsWrap" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;">
+                    <div style="font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:8px;">
+                        <i class="fas fa-ban"></i> Fail2Ban ile Engellenen Bot IP Adresleri
+                    </div>
+                    <div id="aiBannedIpsList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Signature Footer & File Integrity Monitor -->
+    <div class="sg-card" style="margin-top:20px;">
+        <div class="sg-section-title">
+            <span><i class="fas fa-fingerprint" style="color:#8b5cf6;margin-right:6px;"></i> Kritik Sistem Dosyaları Bütünlük & Parmak İzi Denetimi (SHA-256 FIM)</span>
+            <span class="sg-badge sg-badge-ok">Koruma Aktif</span>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="sg-table">
+                <thead>
+                    <tr>
+                        <th>Kritik Sistem Dosyası</th>
+                        <th>İzin Kodu (Chmod)</th>
+                        <th>SHA-256 Parmak İzi (Özet)</th>
+                        <th>Son Değişiklik Tarihi</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody id="fimTableBody">
+                    <tr><td colspan="5" style="text-align:center;padding:14px;color:#64748b;">Yükleniyor...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="margin-top:20px;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#f8fafc;padding:18px 24px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border:1px solid #334155;">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:40px;height:40px;border-radius:10px;background:#10b981;color:#052e16;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;">TT.</div>
+            <div>
+                <div style="font-weight:800;font-size:14.5px;color:#fff;">CyberPanel Security Shield & CPU Guard & AI Bot Shield v4.0</div>
+                <div style="font-size:12.5px;color:#94a3b8;">Mimari & Geliştirici: <strong style="color:#34d399;">Tayfun Taşkın</strong> — <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:none;">https://tayfuntaskin.com.tr</a></div>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <a href="https://tayfuntaskin.com.tr/yazilim/cyberpanel-open-source-pro-enterprise-suite" target="_blank" rel="noopener" class="sg-btn sg-btn-primary" style="text-decoration:none;padding:8px 14px;font-size:12px;">
+                <i class="fas fa-book-open"></i> Dokümantasyon & Güncellemeler
+            </a>
+            <a href="/firewall/proSuite" class="sg-btn sg-btn-success" style="text-decoration:none;padding:8px 14px;font-size:12px;">
+                <i class="fas fa-gem"></i> Pro Suite v3.5 Ekranına Geç
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<script>
+window.SG_INITIAL_DATA = {{ initial_json|default:"null"|safe }};
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function sgShowAlert(msg, isError) {
+    const el = document.getElementById('sgAlert');
+    el.style.display = 'block';
+    el.style.background = isError ? '#fee2e2' : '#d1fae5';
+    el.style.color = isError ? '#991b1b' : '#065f46';
+    el.style.border = isError ? '1px solid #f87171' : '1px solid #34d399';
+    el.innerHTML = msg;
+    setTimeout(() => { el.style.display = 'none'; }, 7000);
+}
+
+async function sgApiCall(url, payload) {
+    const resp = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(payload || {})
+    });
+    return await resp.json();
+}
+
+async function sgLoadStatus(useInitial) {
+    try {
+        const data = (useInitial && window.SG_INITIAL_DATA && window.SG_INITIAL_DATA.status) ? window.SG_INITIAL_DATA : await sgApiCall('/firewall/securityShieldApi', { action: 'status' });
+        if (!data || !data.status) return;
+
+        // Scan status
+        const scan = data.last_scan || {};
+        const tCount = scan.threat_count || 0;
+        const secEl = document.getElementById('statSecStatus');
+        if (tCount === 0) {
+            secEl.innerHTML = '<span style="color:#10b981;"><i class="fas fa-circle-check"></i> GÜVENLİ (Temiz)</span>';
+        } else {
+            secEl.innerHTML = '<span style="color:#ef4444;"><i class="fas fa-triangle-exclamation"></i> ' + tCount + ' TEHDİT!</span>';
+        }
+        document.getElementById('statLastScan').innerText = 'Son tarama: ' + (scan.scan_time || '-');
+
+        // Metrics
+        const m = data.metrics || {};
+        const cpu = m.cpu_percent || 0;
+        const mem = m.mem_percent || 0;
+        document.getElementById('statCpuVal').innerText = cpu + '%';
+        document.getElementById('statLoadVal').innerText = 'Load Avg: ' + ((m.load_avg || []).join(' / ')) + ' (' + (m.cpu_cores || 1) + ' Çekirdek)';
+        const barCpu = document.getElementById('barCpu');
+        barCpu.style.width = Math.min(100, cpu) + '%';
+        barCpu.style.background = cpu > 85 ? '#ef4444' : (cpu > 65 ? '#f59e0b' : '#3b82f6');
+
+        document.getElementById('statMemVal').innerText = mem + '%';
+        document.getElementById('statMemSub').innerText = (m.mem_used_mb || 0) + ' / ' + (m.mem_total_mb || 0) + ' MB (Boş: ' + (m.mem_avail_mb || 0) + ' MB)';
+        const barMem = document.getElementById('barMem');
+        barMem.style.width = Math.min(100, mem) + '%';
+        barMem.style.background = mem > 85 ? '#ef4444' : '#8b5cf6';
+
+        // Badges
+        const cfg = data.config || {};
+        document.getElementById('badgeCron').className = 'sg-badge ' + (data.cron_active ? 'sg-badge-ok' : 'sg-badge-crit');
+        document.getElementById('badgeCron').innerText = data.cron_active ? 'Aktif (3 dk)' : 'Pasif';
+        document.getElementById('badgeCpuGuard').className = 'sg-badge ' + (cfg.cpu_guard_enabled ? 'sg-badge-ok' : 'sg-badge-warn');
+        document.getElementById('badgeCpuGuard').innerText = cfg.cpu_guard_enabled ? 'Aktif (<' + cfg.max_cpu_threshold + '%)' : 'Pasif';
+        document.getElementById('badgeF2B').className = 'sg-badge ' + (data.fail2ban_active ? 'sg-badge-ok' : 'sg-badge-warn');
+        document.getElementById('badgeF2B').innerText = data.fail2ban_active ? 'Aktif (Port 55)' : 'Pasif';
+
+        // Threats table
+        const tBadge = document.getElementById('threatCountBadge');
+        tBadge.className = 'sg-badge ' + (tCount === 0 ? 'sg-badge-ok' : 'sg-badge-crit');
+        tBadge.innerText = tCount === 0 ? 'Tehdit Yok (0)' : tCount + ' Aktif Tehdit';
+
+        const tbody = document.getElementById('threatsTableBody');
+        const threats = scan.threats || [];
+        if (threats.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#059669;padding:18px;font-weight:600;"><i class="fas fa-shield-check"></i> Sunucuda hiçbir rootkit, arka kapı, sahte root kullanıcısı veya gizli işlem tespit edilmedi.</td></tr>';
+        } else {
+            tbody.innerHTML = threats.map(t => `
+                <tr>
+                    <td><span class="sg-badge sg-badge-crit">${t.severity}</span></td>
+                    <td><strong>${t.category}</strong></td>
+                    <td><code>${t.target || ''}</code> ${t.pid ? '(PID ' + t.pid + ')' : ''}</td>
+                    <td>${t.description}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Top processes table
+        const pbody = document.getElementById('procsTableBody');
+        const procs = m.top_processes || [];
+        pbody.innerHTML = procs.map(p => `
+            <tr>
+                <td><strong>${p.pid}</strong></td>
+                <td>${p.user}</td>
+                <td><span class="sg-badge ${p.cpu > 50 ? 'sg-badge-crit' : (p.cpu > 20 ? 'sg-badge-warn' : 'sg-badge-info')}">${p.cpu}%</span></td>
+                <td>${p.mem}%</td>
+                <td>${p.nice}</td>
+                <td style="font-family:monospace;font-size:12px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.args}">${p.args}</td>
+                <td>
+                    <button class="sg-btn sg-btn-warning" style="padding:4px 8px;font-size:11px;" onclick="sgProcAction(${p.pid}, 'renice')" title="Yavaşlat (Nice +19)">Yavaşlat</button>
+                    <button class="sg-btn sg-btn-danger" style="padding:4px 8px;font-size:11px;" onclick="sgProcAction(${p.pid}, 'kill')" title="İşlemi Sonlandır">Sonlandır</button>
+                </td>
+            </tr>
+        `).join('');
+
+        
+        if (data.ai_bot) sgRenderAiBot(data.ai_bot, data.config);
+        // Render FIM table
+        const fimBody = document.getElementById('fimTableBody');
+        if (fimBody && data.fim) {
+            fimBody.innerHTML = data.fim.map(f => `
+                <tr>
+                    <td><strong><code>${f.file}</code></strong></td>
+                    <td><code>${f.mode}</code></td>
+                    <td><code style="color:#6366f1;">SHA256:${f.sha256_short}...</code></td>
+                    <td>${f.mtime}</td>
+                    <td><span class="sg-badge sg-badge-ok"><i class="fas fa-lock"></i> Doğrulandı</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // Config inputs
+        document.getElementById('cfgCronEnabled').checked = !!cfg.cron_enabled;
+        document.getElementById('cfgAutoRemediate').checked = !!cfg.auto_remediate;
+        document.getElementById('cfgCpuGuardEnabled').checked = !!cfg.cpu_guard_enabled;
+        document.getElementById('cfgKillUnknown').checked = !!cfg.kill_unknown_high_cpu;
+        document.getElementById('cfgMaxCpu').value = cfg.max_cpu_threshold || 85;
+        document.getElementById('cfgProcCpu').value = cfg.per_process_cpu_limit || 75;
+        document.getElementById('cfgMaxLsphp').value = cfg.max_lsphp_per_user || 12;
+
+        // Events
+        const evBox = document.getElementById('eventsContainer');
+        const events = data.events || [];
+        if (events.length === 0) {
+            evBox.innerHTML = '<div style="text-align:center;color:#64748b;padding:14px;">Henüz müdahale kaydı yok.</div>';
+        } else {
+            evBox.innerHTML = events.map(e => `
+                <div style="padding:10px 12px;border:1px solid #e2e8f0;border-left:4px solid ${e.severity === 'CRITICAL' ? '#ef4444' : (e.severity === 'WARNING' ? '#f59e0b' : '#3b82f6')};border-radius:6px;background:#f8fafc;font-size:12.5px;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                        <strong>[${e.type}] ${e.title}</strong>
+                        <span style="color:#64748b;font-size:11px;">${e.time}</span>
+                    </div>
+                    <div style="color:#475569;">${e.details}</div>
+                    ${e.action ? '<div style="color:#059669;font-weight:600;margin-top:3px;">Müdahale: ' + e.action + '</div>' : ''}
+                </div>
+            `).join('');
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+
+function sgRenderAiBot(ai, cfg) {
+    if (!ai) return;
+    const badge = document.getElementById('aiShieldStatusBadge');
+    if (badge) {
+        badge.className = 'sg-badge ' + (ai.enabled ? 'sg-badge-ok' : 'sg-badge-warn');
+        badge.textContent = ai.enabled ? ('Aktif · ' + (ai.active_rules_count || 0) + ' Bot Kuralı') : 'Pasif';
+    }
+    const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setTxt('aiKpiHits', (ai.bot_requests || 0).toLocaleString('tr-TR'));
+    setTxt('aiKpiBlocked', (ai.bot_blocked_403 || 0).toLocaleString('tr-TR') + ' istek 403 ile engellendi');
+    setTxt('aiKpiShare', '%' + (ai.bot_share_pct || 0));
+    setTxt('aiKpiBw', (ai.bot_bandwidth_mb || 0) + ' MB');
+    setTxt('aiKpiRules', (ai.active_rules_count || 0) + ' aktif bot kuralı');
+    const f2b = ai.fail2ban || {};
+    setTxt('aiKpiF2b', f2b.currently_banned || 0);
+    setTxt('aiKpiF2bStatus', f2b.active ? ('Aktif · Toplam ' + (f2b.total_banned || 0) + ' ban') : 'Jail pasif');
+
+    if (cfg && !window.__sgAiFormInit) {
+        window.__sgAiFormInit = true;
+        const setChk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
+        const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
+        setChk('cfgAiEnabled', cfg.ai_bot_shield_enabled !== false);
+        setChk('cfgAiTraining', cfg.ai_block_training_bots !== false);
+        setChk('cfgAiSeo', cfg.ai_block_seo_scrapers !== false);
+        setChk('cfgAiScripts', !!cfg.ai_block_script_scrapers);
+        setChk('cfgAiF2b', cfg.ai_fail2ban_enabled !== false);
+        setVal('cfgAiBlacklist', cfg.ai_custom_blacklist || '');
+        setVal('cfgAiWhitelist', cfg.ai_custom_whitelist || '');
+    }
+
+    const tbody = document.getElementById('aiBotsTableBody');
+    if (tbody) {
+        const bots = ai.top_bots || [];
+        if (!bots.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:14px;color:#64748b;">Loglarda kayıtlı AI/Scraper bot trafiği tespit edilmedi.</td></tr>';
+        } else {
+            tbody.innerHTML = bots.slice(0, 14).map(b => `
+                <tr>
+                    <td><strong>${b.name}</strong></td>
+                    <td style="font-size:12px;color:#475569;">${b.category}</td>
+                    <td><strong>${b.hits.toLocaleString('tr-TR')}</strong></td>
+                    <td style="color:#059669;font-weight:600;">${b.blocked_403.toLocaleString('tr-TR')}</td>
+                    <td>${b.bandwidth_mb} MB</td>
+                    <td><span class="sg-badge ${b.blocked_by_rule ? 'sg-badge-ok' : 'sg-badge-warn'}">${b.blocked_by_rule ? 'Engelli' : 'İzinli'}</span></td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    const stbody = document.getElementById('aiSitesTableBody');
+    if (stbody) {
+        const sites = ai.sites || [];
+        stbody.innerHTML = sites.map(s => `
+            <tr>
+                <td><strong>${s.domain}</strong></td>
+                <td>${s.total_hits.toLocaleString('tr-TR')}</td>
+                <td style="color:#ea580c;font-weight:600;">${s.bot_hits.toLocaleString('tr-TR')}</td>
+                <td style="color:#059669;font-weight:600;">${s.bot_blocked_403.toLocaleString('tr-TR')}</td>
+                <td><span class="sg-badge ${s.shield_active ? 'sg-badge-ok' : 'sg-badge-warn'}">${s.shield_active ? 'Korumalı' : 'Pasif'}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    const ipWrap = document.getElementById('aiBannedIpsWrap');
+    const ipList = document.getElementById('aiBannedIpsList');
+    if (ipWrap && ipList) {
+        const ips = f2b.banned_ips || [];
+        if (ips.length) {
+            ipWrap.style.display = 'block';
+            ipList.innerHTML = ips.map(ip => `
+                <span style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #fca5a5;padding:4px 10px;border-radius:999px;font-size:12px;font-family:monospace;">
+                    ${ip}
+                    <button type="button" onclick="sgAiUnban('${ip}')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700;" title="Banı Kaldır">&times;</button>
+                </span>
+            `).join('');
+        } else {
+            ipWrap.style.display = 'none';
+        }
+    }
+}
+
+async function sgAiApply() {
+    const btn = document.getElementById('btnAiApply');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uygulanıyor...';
+    try {
+        const cfg = {
+            ai_bot_shield_enabled: document.getElementById('cfgAiEnabled').checked,
+            ai_block_training_bots: document.getElementById('cfgAiTraining').checked,
+            ai_block_seo_scrapers: document.getElementById('cfgAiSeo').checked,
+            ai_block_script_scrapers: document.getElementById('cfgAiScripts').checked,
+            ai_fail2ban_enabled: document.getElementById('cfgAiF2b').checked,
+            ai_custom_blacklist: document.getElementById('cfgAiBlacklist').value.trim(),
+            ai_custom_whitelist: document.getElementById('cfgAiWhitelist').value.trim()
+        };
+        const res = await sgApiCall('/firewall/securityShieldApi', { action: 'ai_bot_apply', config: cfg });
+        const r = res.result || {};
+        sgShowAlert('<strong>AI Bot Kalkanı Uygulandı:</strong> ' + (r.bots_blocked_count || 0) + ' bot kuralı ' + ((r.sites_updated || []).length) + ' siteye yazıldı, OpenLiteSpeed ve Fail2Ban güncellendi.', false);
+        if (r.ai_bot) sgRenderAiBot(r.ai_bot, cfg);
+        await sgLoadStatus();
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-bolt"></i> Kalkanı Tüm Sitelere Uygula';
+    }
+}
+
+async function sgAiRemove() {
+    if (!confirm('AI Bot engelleme kurallarını tüm sitelerden kaldırmak istediğinize emin misiniz?')) return;
+    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'ai_bot_remove' });
+    window.__sgAiFormInit = false;
+    sgShowAlert('AI Bot kalkanı tüm sitelerden temizlendi.', false);
+    if (res.result && res.result.ai_bot) sgRenderAiBot(res.result.ai_bot, { ai_bot_shield_enabled: false });
+    await sgLoadStatus();
+}
+
+async function sgAiScan() {
+    const btn = document.getElementById('btnAiScan');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Taranıyor...';
+    try {
+        const res = await sgApiCall('/firewall/securityShieldApi', { action: 'ai_bot_scan' });
+        if (res.ai_bot) sgRenderAiBot(res.ai_bot, null);
+        sgShowAlert('Tüm site erişim logları yeniden tarandı (' + (res.ai_bot ? res.ai_bot.bot_requests : 0) + ' bot isteği).', false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-rotate"></i> Logları Tara';
+    }
+}
+
+async function sgAiUnban(ip) {
+    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'ai_bot_unban', ip: ip });
+    sgShowAlert(res.message || 'İşlem tamamlandı.', !res.status);
+    await sgAiScan();
+}
+
+async function sgRunScan() {
+    const btn = document.getElementById('btnScan');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Taranıyor...';
+    try {
+        const res = await sgApiCall('/firewall/securityShieldApi', { action: 'scan' });
+        sgShowAlert('Derin güvenlik taraması tamamlandı. Tespit edilen tehdit sayısı: ' + (res.scan ? res.scan.threat_count : 0), (res.scan && res.scan.threat_count > 0));
+        await sgLoadStatus();
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-magnifying-glass"></i> Şimdi Güvenlik Taraması Yap';
+    }
+}
+
+async function sgRemediate() {
+    const btn = document.getElementById('btnRemediate');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Temizleniyor...';
+    try {
+        const res = await sgApiCall('/firewall/securityShieldApi', { action: 'remediate' });
+        const actions = (res.result && res.result.actions) ? res.result.actions.join('<br>') : 'Tamamlandı.';
+        sgShowAlert('<strong>Temizlik Sonucu:</strong><br>' + actions, false);
+        await sgLoadStatus();
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-broom"></i> Tespit Edilen Zararlıları Temizle';
+    }
+}
+
+async function sgEnforceCPU() {
+    const btn = document.getElementById('btnCpuGuard');
+    btn.disabled = true;
+    try {
+        const res = await sgApiCall('/firewall/securityShieldApi', { action: 'cpuguard' });
+        const acts = (res.result && res.result.actions && res.result.actions.length) ? res.result.actions.join('<br>') : 'Tüm işlemler belirlenen CPU sınırları içinde çalışıyor.';
+        sgShowAlert('<strong>CPU Koruyucu Çalıştırıldı:</strong><br>' + acts, false);
+        await sgLoadStatus();
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function sgSaveConfig() {
+    const cfg = {
+        cron_enabled: document.getElementById('cfgCronEnabled').checked,
+        auto_remediate: document.getElementById('cfgAutoRemediate').checked,
+        cpu_guard_enabled: document.getElementById('cfgCpuGuardEnabled').checked,
+        kill_unknown_high_cpu: document.getElementById('cfgKillUnknown').checked,
+        max_cpu_threshold: parseFloat(document.getElementById('cfgMaxCpu').value) || 85,
+        per_process_cpu_limit: parseFloat(document.getElementById('cfgProcCpu').value) || 75,
+        max_lsphp_per_user: parseInt(document.getElementById('cfgMaxLsphp').value) || 12
+    };
+    await sgApiCall('/firewall/securityShieldApi', { action: 'save_config', config: cfg });
+    sgShowAlert('Koruma ve CPU sınır ayarları başarıyla kaydedildi ve rutin Cron güncellendi.', false);
+    await sgLoadStatus();
+}
+
+async function sgProcAction(pid, act) {
+    if (act === 'kill' && !confirm('PID ' + pid + ' işlemini sonlandırmak istediğinize emin misiniz?')) return;
+    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'proc_action', pid: pid, sub_action: act });
+    sgShowAlert(res.message || 'İşlem uygulandı.', !res.status);
+    await sgLoadStatus();
+}
+
+sgLoadStatus(true);
+document.addEventListener('DOMContentLoaded', () => {
+    sgLoadStatus(false);
+    setInterval(sgLoadStatus, 15000);
+});
+</script>
+{% endblock %}

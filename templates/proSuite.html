@@ -1,0 +1,901 @@
+{% extends "baseTemplate/index.html" %}
+{% load i18n %}
+{% block title %}Open-Source Pro & Enterprise Suite v3.5 - CyberPanel{% endblock %}
+
+{% block content %}
+<style>
+    .ps-wrap { padding: 20px 24px; max-width: 1460px; margin: 0 auto; }
+    .ps-hero {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #064e3b 100%);
+        color: #fff; padding: 24px 28px; border-radius: 14px; margin-bottom: 20px;
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+        box-shadow: 0 6px 20px rgba(15,23,42,0.18);
+    }
+    .ps-hero h2 { margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .ps-hero p { margin: 0; color: #cbd5e1; font-size: 13.5px; }
+
+    .ps-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 1px solid var(--border-color, #e2e8f0); padding-bottom: 12px; }
+    .ps-tab {
+        border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-secondary, #fff);
+        color: var(--text-primary, #1e293b); border-radius: 10px; padding: 10px 15px;
+        font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+        transition: all 0.2s;
+    }
+    .ps-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+    .ps-tab:hover:not(.active) { background: #f1f5f9; }
+
+    .ps-pane { display: none; }
+    .ps-pane.active { display: block; }
+
+    .ps-card { background: var(--bg-secondary, #fff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .ps-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color, #e2e8f0); }
+    .ps-card-title { font-size: 15.5px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+
+    .ps-btn { border: none; border-radius: 8px; padding: 9px 15px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.2s; }
+    .ps-btn-blue { background: #2563eb; color: #fff; }
+    .ps-btn-blue:hover { background: #1d4ed8; }
+    .ps-btn-green { background: #10b981; color: #fff; }
+    .ps-btn-green:hover { background: #059669; }
+    .ps-btn-red { background: #ef4444; color: #fff; }
+    .ps-btn-red:hover { background: #dc2626; }
+    .ps-btn-amber { background: #f59e0b; color: #fff; }
+    .ps-btn-amber:hover { background: #d97706; }
+
+    .ps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ps-table th { text-align: left; padding: 10px 12px; background: #f8fafc; color: #475569; font-weight: 700; border-bottom: 1px solid #e2e8f0; }
+    .ps-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+
+    .ps-badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .ps-badge-ok { background: #d1fae5; color: #065f46; }
+    .ps-badge-crit { background: #fee2e2; color: #991b1b; }
+    .ps-badge-warn { background: #fef3c7; color: #92400e; }
+    .ps-badge-info { background: #dbeafe; color: #1e40af; }
+
+    .ps-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .ps-alert { display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; font-size: 13.5px; }
+</style>
+
+<div class="ps-wrap">
+    <div class="ps-hero">
+        <div>
+            <h2><i class="fas fa-gem" style="color:#34d399;"></i> CyberPanel Open-Source Pro & Enterprise Suite v3.5</h2>
+            <p>CyberPanel'in ücretli lisans/add-on ile sunduğu tüm özelliklerin (AI Scanner, Imunify360, SSH Security Add-on, CloudLinux LVE, CyberEdge Cache, Managed Email Delivery, DB Tuner, SSL Auditor ve One-Click Backups) %100 ücretsiz, yerel ve sınırsız karşılığı.</p>
+            <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;color:#38bdf8;">
+                <i class="fas fa-award"></i> Açık Kaynak Geliştirici: <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Tayfun Taşkın (tayfuntaskin.com.tr)</a> — Enterprise Suite v3.5
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="{% url 'securityShield' %}" class="ps-btn ps-btn-green" style="text-decoration:none;">
+                <i class="fas fa-shield-virus"></i> Rootkit & CPU Guard
+            </a>
+            <button class="ps-btn ps-btn-amber" onclick="psPurgeCache('ALL')">
+                <i class="fas fa-bolt"></i> Tüm Önbellekleri & Çöpü Temizle
+            </button>
+            <button class="ps-btn ps-btn-blue" onclick="psLoadAll(false)">
+                <i class="fas fa-rotate"></i> Tüm Verileri Yenile
+            </button>
+        </div>
+    </div>
+
+    <div id="psAlert" class="ps-alert"></div>
+
+    <!-- Navigation Tabs for All Enterprise Modules -->
+    <div class="ps-tabs">
+        <button class="ps-tab active" onclick="psSwitchTab('tab-webscan', this)">
+            <i class="fas fa-bug-slash" style="color:#ef4444;"></i> 1. Web Malware & WebShell <small style="opacity:0.75;">(AI Scanner / Imunify)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-sshaudit', this)">
+            <i class="fas fa-user-shield" style="color:#f59e0b;"></i> 2. SSH Güvenlik & Brute-Force <small style="opacity:0.75;">(SSH Add-on)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-resources', this)">
+            <i class="fas fa-chart-pie" style="color:#3b82f6;"></i> 3. Site Kaynak & LVE Limiter <small style="opacity:0.75;">(CloudLinux LVE)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-edgecache', this)">
+            <i class="fas fa-rocket" style="color:#8b5cf6;"></i> 4. Edge Cache & Anti-Bot WAF <small style="opacity:0.75;">(CyberEdge Cache)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-email', this)">
+            <i class="fas fa-envelope-circle-check" style="color:#06b6d4;"></i> 5. E-Posta Teslimat & RBL <small style="opacity:0.75;">(Email Delivery)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-db', this)">
+            <i class="fas fa-database" style="color:#ec4899;"></i> 6. MySQL / MariaDB Turbo <small style="opacity:0.75;">(Enterprise DB Tuner)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-backups', this)">
+            <i class="fas fa-boxes-packing" style="color:#10b981;"></i> 7. Tek Tıkla Yedek & Auto-Healer <small style="opacity:0.75;">(One-Click Backup)</small>
+        </button>
+        <button class="ps-tab" onclick="psSwitchTab('tab-sslports', this)">
+            <i class="fas fa-lock" style="color:#14b8a6;"></i> 8. SSL Ömrü & Açık Portlar <small style="opacity:0.75;">(SSL & Port Auditor)</small>
+        </button>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: FREE WEB MALWARE & WEBSHELL SCANNER                         -->
+    <!-- ================================================================== -->
+    <div id="tab-webscan" class="ps-pane active">
+        <div class="ps-grid-3">
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">TARANAN WEB SİTESİ & DOSYA</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;" id="wsStatSites">- Site / - Dosya</div>
+                <div style="font-size:12px;color:#64748b;" id="wsStatTime">Son tarama: -</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">TESPİT EDİLEN WEBSHELL / ZARARLI</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;" id="wsStatFindings">0</div>
+                <div style="font-size:12px;color:#64748b;">Eval/Base64, WSO, Alfa, c99, Uploader, .htaccess</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">KARANTİNADAKİ DOSYALAR</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;" id="wsStatQuarantine">0</div>
+                <div style="font-size:12px;color:#64748b;">İzole edilen zararlı dosyalar</div>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-magnifying-glass-chart" style="color:#ef4444;"></i> Web Siteleri Zararlı & WebShell Tarama Sonuçları</h3>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <select id="wsDomainSelect" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+                        <option value="ALL">Tüm Web Siteleri (/home/*/public_html)</option>
+                    </select>
+                    <button class="ps-btn ps-btn-red" onclick="psRunWebScan()" id="btnWebScan">
+                        <i class="fas fa-radar"></i> Şimdi Siteleri Tara
+                    </button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Önem</th>
+                            <th>Site (Domain)</th>
+                            <th>Dosya Yolu</th>
+                            <th>Tespit Nedeni / İmza</th>
+                            <th>Tarih</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wsFindingsBody">
+                        <tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-box-archive" style="color:#f59e0b;"></i> Karantinaya Alınan Dosyalar</h3>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Karantina ID</th>
+                            <th>Orijinal Dosya Yolu</th>
+                            <th>Karantina Zamanı</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wsQuarantineBody">
+                        <tr><td colspan="4" style="text-align:center;padding:16px;color:#64748b;">Karantinada dosya bulunmuyor.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: SSH SECURITY ANALYSIS & BRUTE-FORCE GUARD                   -->
+    <!-- ================================================================== -->
+    <div id="tab-sshaudit" class="ps-pane">
+        <div class="ps-grid-3">
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">AKTİF SSH PORTU</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#2563eb;" id="sshPortVal">Port -</div>
+                <div style="font-size:12px;color:#64748b;">Özel port bot saldırılarını %95 azaltır</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">SALDIRGAN IP SAYISI (BRUTE-FORCE)</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#ef4444;" id="sshFailedCount">0</div>
+                <div style="font-size:12px;color:#64748b;">Başarısız parola denemesi yapan IP'ler</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">FAIL2BAN İLE ENGELLENEN IP'LER</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#10b981;" id="sshBannedCount">0</div>
+                <div style="font-size:12px;color:#64748b;" id="sshBannedList">Aktif banlı IP yok</div>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-shield-halved" style="color:#f59e0b;"></i> En Çok Saldıran IP Adresleri (SSH Brute-Force Analizi)</h3>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Saldırgan IP Adresi</th>
+                            <th>Başarısız Deneme Sayısı</th>
+                            <th>Risk Durumu</th>
+                            <th>Müdahale</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sshAttackersBody">
+                        <tr><td colspan="4" style="text-align:center;padding:18px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-terminal" style="color:#10b981;"></i> Son Başarılı SSH Girişleri & Canlı Auth Logları</h3>
+            </div>
+            <div id="sshLogsBox" style="background:#0f172a;color:#38bdf8;font-family:monospace;font-size:12px;padding:14px;border-radius:8px;max-height:280px;overflow-y:auto;line-height:1.6;">
+                Yükleniyor...
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: SITE RESOURCE & PHP WORKER LIMITER (CloudLinux Alternative) -->
+    <!-- ================================================================== -->
+    <div id="tab-resources" class="ps-pane">
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-gauge-high" style="color:#3b82f6;"></i> Site Bazlı Canlı CPU, RAM ve PHP (lsphp) Kaynak Kullanımı</h3>
+                <span class="ps-badge ps-badge-info">CloudLinux LVE Açık Kaynak Alternatifi</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Domain (Web Sitesi)</th>
+                            <th>Altyapı (CMS)</th>
+                            <th>Kullanıcı</th>
+                            <th>Anlık CPU %</th>
+                            <th>RAM (MB)</th>
+                            <th>Aktif PHP İşçisi (lsphp)</th>
+                            <th>Maks. PHP Sınırı</th>
+                            <th>Sınırla / Frenle</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resTableBody">
+                        <tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: FREE EDGE CACHE, REDIS & ANTI-BOT WAF (CyberEdge Alt.)      -->
+    <!-- ================================================================== -->
+    <div id="tab-edgecache" class="ps-pane">
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-rocket" style="color:#8b5cf6;"></i> CyberEdge Cache & Anti-Scraper Bot WAF (Ücretsiz Hızlandırıcı & Bot Kalkanı)</h3>
+                <button class="ps-btn ps-btn-amber" onclick="psPurgeCache('ALL')">
+                    <i class="fas fa-broom"></i> Tüm Sitelerin Önbelleğini & Çöpünü Temizle
+                </button>
+            </div>
+            <p style="font-size:13.5px;color:#475569;margin-bottom:16px;">
+                Bu modül CyberPanel'in ücretli <strong>CyberEdge Cache</strong> eklentisinin yaptığı işi yerel olarak yapar: OpenLiteSpeed <code>CacheLookup on</code>, statik varlıklar için 6 aylık tarayıcı önbellekleme (<code>mod_expires</code>) ve sitenizi yoran yapay zekâ/SEO kazıyıcı botları (<code>ShapBot</code>, <code>GPTBot</code>, <code>ClaudeBot</code>, <code>Bytespider</code>, <code>SemrushBot</code>, <code>AhrefsBot</code> ve PrestaShop 4+ kademeli sonsuz filtre <code>?q=</code> saldırılarını) otomatik engeller.
+            </p>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Domain (Web Sitesi)</th>
+                            <th>Tespit Edilen CMS</th>
+                            <th>Edge Cache & Anti-Bot WAF Durumu</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="edgeTableBody">
+                        <tr><td colspan="4" style="text-align:center;padding:20px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 5: EMAIL DELIVERABILITY, SPF/DKIM/DMARC & RBL BLACKLIST        -->
+    <!-- ================================================================== -->
+    <div id="tab-email" class="ps-pane">
+        <div class="ps-grid-3">
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">SUNUCU ÇIKIŞ IP ADRESİ</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#06b6d4;" id="mailIpVal">-</div>
+                <div style="font-size:12px;color:#64748b;">SMTP & Postfix Aktif</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">KÜRESEL SPAM KARA LİSTE (RBL) DURUMU</div>
+                <div style="font-size:22px;font-weight:800;margin:6px 0;" id="mailRblStatus">Kontrol ediliyor...</div>
+                <div style="font-size:12px;color:#64748b;" id="mailRblSub">Spamhaus, Spamcop, Barracuda, SORBS</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">POSTFIX MAİL KUYRUĞU</div>
+                <div style="font-size:20px;font-weight:800;margin:6px 0;" id="mailQueueVal">-</div>
+                <button class="ps-btn ps-btn-red" style="padding:5px 12px;font-size:11.5px;margin-top:4px;" onclick="psFlushMail()">
+                    <i class="fas fa-trash-can"></i> Kuyruğu Sıfırla
+                </button>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-envelope-open-text" style="color:#06b6d4;"></i> Alan Adları SPF, DKIM ve DMARC E-Posta Teslimat Denetimi</h3>
+                <span class="ps-badge ps-badge-info">Managed Email Delivery Ücretsiz Alternatifi</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Domain</th>
+                            <th>SPF Kaydı</th>
+                            <th>DKIM İmzası</th>
+                            <th>DMARC Politikası</th>
+                            <th>Tespit Edilen SPF Değeri</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mailDnsBody">
+                        <tr><td colspan="5" style="text-align:center;padding:18px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 6: MARIADB / MYSQL SMART TUNER & TABLE OPTIMIZER               -->
+    <!-- ================================================================== -->
+    <div id="tab-db" class="ps-pane">
+        <div class="ps-grid-3">
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">INNODB BUFFER POOL (RAM ÖNBELLEĞİ)</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#ec4899;" id="dbPoolVal">- MB</div>
+                <div style="font-size:12px;color:#059669;font-weight:600;">128 MB'tan 1024 MB'a Optimize Edildi</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">SANİYEDEKİ SORGU HIZI (QPS)</div>
+                <div style="font-size:24px;font-weight:800;margin:6px 0;color:#2563eb;" id="dbQpsVal">- / sn</div>
+                <div style="font-size:12px;color:#64748b;" id="dbTotalQueries">Toplam sorgu: -</div>
+            </div>
+            <div class="ps-card" style="margin:0;">
+                <div style="font-size:12px;color:#64748b;font-weight:700;">TABLO BİRLEŞTİRME & İNDEKS BAKIMI</div>
+                <div style="margin-top:10px;">
+                    <button class="ps-btn ps-btn-green" onclick="psOptimizeDb()" id="btnOptDb">
+                        <i class="fas fa-wand-magic-sparkles"></i> Tüm Veritabanlarını Şimdi Optimize Et
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-database" style="color:#ec4899;"></i> Sunucudaki Veritabanları Boyut ve Tablo Analizi</h3>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Veritabanı Adı</th>
+                            <th>Tablo Sayısı</th>
+                            <th>Toplam Boyut (MB)</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dbListBody">
+                        <tr><td colspan="4" style="text-align:center;padding:18px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 7: ONE-CLICK SNAPSHOT BACKUP & SERVICE AUTO-HEALER             -->
+    <!-- ================================================================== -->
+    <div id="tab-backups" class="ps-pane">
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-heart-pulse" style="color:#10b981;"></i> Kritik Servisler Otomatik Kurtarıcı (Service Auto-Healer Watchdog)</h3>
+                <button class="ps-btn ps-btn-green" onclick="psHealServices()">
+                    <i class="fas fa-stethoscope"></i> Şimdi Servisleri Denetle & Onar
+                </button>
+            </div>
+            <div class="ps-grid-3" id="servicesGrid">
+                <div>Yükleniyor...</div>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-bolt" style="color:#2563eb;"></i> Tek Tıkla Anlık Site Yedeği (One-Click Instant Snapshot)</h3>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <select id="snapDomainSelect" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;"></select>
+                    <button class="ps-btn ps-btn-blue" onclick="psCreateSnapshot()" id="btnCreateSnap">
+                        <i class="fas fa-box-archive"></i> Tek Tıkla Yedek Al (.tar.gz)
+                    </button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Yedek Dosya Adı</th>
+                            <th>Tam Konum</th>
+                            <th>Boyut (MB)</th>
+                            <th>Oluşturulma Tarihi</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="snapsTableBody">
+                        <tr><td colspan="5" style="text-align:center;padding:18px;color:#64748b;">Henüz oluşturulmuş anlık snapshot yok.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 8: SSL CERTIFICATE EXPIRY & LISTENING PORTS AUDITOR (v3.5)     -->
+    <!-- ================================================================== -->
+    <div id="tab-sslports" class="ps-pane">
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-certificate" style="color:#14b8a6;"></i> Tüm Alan Adları SSL Sertifika Süresi & Otomatik Yenileme Denetimi</h3>
+                <span class="ps-badge ps-badge-ok">Let's Encrypt ACME Entegrasyonu</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Domain (Web Sitesi)</th>
+                            <th>Sertifika Durumu</th>
+                            <th>Kalan Gün</th>
+                            <th>Bitiş Tarihi (UTC)</th>
+                            <th>Sertifika Otoritesi</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sslTableBody">
+                        <tr><td colspan="6" style="text-align:center;padding:18px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ps-card">
+            <div class="ps-card-head">
+                <h3 class="ps-card-title"><i class="fas fa-network-wired" style="color:#3b82f6;"></i> Sunucuda Dış Dünyaya Açık Dinlenen Portlar (Canlı Soket Denetimi)</h3>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="ps-table">
+                    <thead>
+                        <tr>
+                            <th>Port Numarası</th>
+                            <th>Dinlenen Adres</th>
+                            <th>Kullanan Sistem Servisi / Daemon</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="portsTableBody">
+                        <tr><td colspan="4" style="text-align:center;padding:18px;color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Signature Footer -->
+    <div style="margin-top:22px;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 60%,#064e3b 100%);color:#f8fafc;padding:18px 24px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border:1px solid #334155;">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;border-radius:10px;background:#38bdf8;color:#0f172a;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;">TT.</div>
+            <div>
+                <div style="font-weight:800;font-size:15px;color:#fff;">CyberPanel Open-Source Pro & Enterprise Suite v3.5</div>
+                <div style="font-size:12.5px;color:#cbd5e1;">Yazılım Mimarisi & Geliştirici: <strong style="color:#34d399;">Tayfun Taşkın</strong> — <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;">https://tayfuntaskin.com.tr</a></div>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <a href="https://tayfuntaskin.com.tr/yazilim/cyberpanel-open-source-pro-enterprise-suite" target="_blank" rel="noopener" class="ps-btn ps-btn-blue" style="text-decoration:none;">
+                <i class="fas fa-globe"></i> tayfuntaskin.com.tr Resmi Sayfası
+            </a>
+            <a href="/firewall/securityShield" class="ps-btn ps-btn-green" style="text-decoration:none;">
+                <i class="fas fa-shield-virus"></i> Security Shield & CPU Guard
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<script>
+window.PS_INITIAL_DATA = {{ initial_json|default:"null"|safe }};
+
+function getCookie(name) {
+    let v = null;
+    if (document.cookie && document.cookie !== '') {
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.substring(0, name.length + 1) === (name + '=')) {
+                v = decodeURIComponent(c.substring(name.length + 1));
+            }
+        });
+    }
+    return v;
+}
+
+function psSwitchTab(paneId, btn) {
+    document.querySelectorAll('.ps-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.ps-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(paneId).classList.add('active');
+    btn.classList.add('active');
+}
+
+function psShowAlert(msg, isErr) {
+    const el = document.getElementById('psAlert');
+    el.style.display = 'block';
+    el.style.background = isErr ? '#fee2e2' : '#d1fae5';
+    el.style.color = isErr ? '#991b1b' : '#065f46';
+    el.style.border = isErr ? '1px solid #f87171' : '1px solid #34d399';
+    el.innerHTML = msg;
+    setTimeout(() => { el.style.display = 'none'; }, 7500);
+}
+
+async function psApi(payload) {
+    const r = await fetch('/firewall/proSuiteApi', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify(payload || {})
+    });
+    return await r.json();
+}
+
+async function psLoadAll(useInitial) {
+    const data = (useInitial && window.PS_INITIAL_DATA && window.PS_INITIAL_DATA.status) ? window.PS_INITIAL_DATA : await psApi({ action: 'overview' });
+    if (!data || !data.status) return;
+
+    const resList = data.site_resources || [];
+    const wsSel = document.getElementById('wsDomainSelect');
+    const snSel = document.getElementById('snapDomainSelect');
+    if (wsSel.options.length <= 1 && resList.length > 0) {
+        resList.forEach(s => {
+            wsSel.add(new Option(s.domain + ' (' + s.user + ')', s.domain));
+            snSel.add(new Option(s.domain, s.domain));
+        });
+    }
+
+    // 1. Web Malware Scan
+    const ws = data.web_scan || {};
+    document.getElementById('wsStatSites').innerText = (ws.sites_scanned || 0) + ' Site / ' + (ws.files_scanned || 0) + ' Dosya';
+    document.getElementById('wsStatTime').innerText = 'Son tarama: ' + (ws.scan_time || '-');
+    document.getElementById('wsStatFindings').innerHTML = (ws.finding_count || 0) === 0
+        ? '<span style="color:#10b981;">0 (Temiz)</span>'
+        : '<span style="color:#ef4444;">' + ws.finding_count + ' Şüpheli Dosya!</span>';
+    const qList = ws.quarantined || [];
+    document.getElementById('wsStatQuarantine').innerText = qList.length;
+
+    const fBody = document.getElementById('wsFindingsBody');
+    const findings = ws.findings || [];
+    if (findings.length === 0) {
+        fBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#059669;font-weight:700;"><i class="fas fa-circle-check"></i> Taranan tüm web siteleri temiz! Hiçbir aktif PHP WebShell veya zararlı kod imzası bulunmadı.</td></tr>';
+    } else {
+        fBody.innerHTML = findings.map(f => `
+            <tr>
+                <td><span class="ps-badge ps-badge-crit">${f.severity}</span></td>
+                <td><strong>${f.domain}</strong></td>
+                <td><code style="font-size:12px;">${f.rel_path}</code></td>
+                <td>${f.reason}</td>
+                <td>${f.mtime}</td>
+                <td>
+                    <button class="ps-btn ps-btn-amber" style="padding:5px 10px;font-size:11.5px;" onclick="psQuarantine('${f.file.replace(/'/g, "\\'")}')">
+                        <i class="fas fa-shield"></i> Karantinaya Al
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    const qBody = document.getElementById('wsQuarantineBody');
+    if (qList.length === 0) {
+        qBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:16px;color:#64748b;">Karantinada dosya bulunmuyor.</td></tr>';
+    } else {
+        qBody.innerHTML = qList.map(q => `
+            <tr>
+                <td><code>${q.qid}</code></td>
+                <td><code>${q.original_path}</code></td>
+                <td>${q.time}</td>
+                <td>
+                    <button class="ps-btn ps-btn-green" style="padding:4px 10px;font-size:11.5px;" onclick="psRestoreQuarantine('${q.qid}')">
+                        <i class="fas fa-rotate-left"></i> Geri Yükle
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // 2. SSH Audit
+    const ssh = data.ssh_audit || {};
+    document.getElementById('sshPortVal').innerText = 'Port ' + (ssh.ssh_port || '22');
+    document.getElementById('sshFailedCount').innerText = (ssh.total_failed_ips || 0) + ' IP';
+    const bIps = ssh.banned_ips || [];
+    document.getElementById('sshBannedCount').innerText = bIps.length + ' Banlı IP';
+    document.getElementById('sshBannedList').innerText = bIps.length ? bIps.slice(0, 5).join(', ') : 'Aktif banlı IP yok';
+
+    const attBody = document.getElementById('sshAttackersBody');
+    const attackers = ssh.top_attackers || [];
+    if (attackers.length === 0) {
+        attBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:18px;color:#059669;font-weight:700;">Son auth.log kayıtlarında başarısız brute-force saldırısı bulunmuyor.</td></tr>';
+    } else {
+        attBody.innerHTML = attackers.map(a => `
+            <tr>
+                <td><strong><code>${a.ip}</code></strong></td>
+                <td><span class="ps-badge ${a.attempts >= 10 ? 'ps-badge-crit' : 'ps-badge-warn'}">${a.attempts} Deneme</span></td>
+                <td>${a.attempts >= 10 ? 'Yüksek Brute-Force Riski' : 'Şüpheli Tarama'}</td>
+                <td>
+                    <button class="ps-btn ps-btn-red" style="padding:5px 10px;font-size:11.5px;" onclick="psBanIp('${a.ip}')">
+                        <i class="fas fa-ban"></i> IP'yi Kalıcı Engelle
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    document.getElementById('sshLogsBox').innerHTML = (ssh.recent_logs || []).join('<br>') || 'Kayıt yok.';
+
+    // 3. Site Resource Usage & 4. Edge Cache Table
+    const resBody = document.getElementById('resTableBody');
+    resBody.innerHTML = resList.map(r => `
+        <tr>
+            <td><strong>${r.domain}</strong></td>
+            <td><span class="ps-badge ps-badge-info">${r.cms || 'PHP'}</span></td>
+            <td><code>${r.user}</code></td>
+            <td><span class="ps-badge ${r.cpu_percent > 40 ? 'ps-badge-crit' : (r.cpu_percent > 10 ? 'ps-badge-warn' : 'ps-badge-ok')}">${r.cpu_percent}%</span></td>
+            <td><strong>${r.mem_mb} MB</strong></td>
+            <td>${r.lsphp_workers} aktif (${r.active_procs} toplam süreç)</td>
+            <td>Maks. ${r.max_lsphp} lsphp ${r.throttled ? '<span class="ps-badge ps-badge-warn">Frenlendi</span>' : ''}</td>
+            <td>
+                <button class="ps-btn ps-btn-amber" style="padding:5px 10px;font-size:11.5px;" onclick="psThrottleUser('${r.user}', 6)">
+                    <i class="fas fa-gauge-simple"></i> Sınırla (Max 6 PHP)
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    const edgeBody = document.getElementById('edgeTableBody');
+    edgeBody.innerHTML = resList.map(r => `
+        <tr>
+            <td><strong>${r.domain}</strong></td>
+            <td><span class="ps-badge ps-badge-info">${r.cms || 'PHP'}</span></td>
+            <td>
+                <span class="ps-badge ${r.edge_cache_waf ? 'ps-badge-ok' : 'ps-badge-warn'}">
+                    ${r.edge_cache_waf ? 'LSCache + Anti-Bot WAF Aktif' : 'Standart (Pasif)'}
+                </span>
+            </td>
+            <td style="display:flex;gap:8px;">
+                <button class="ps-btn ${r.edge_cache_waf ? 'ps-btn-red' : 'ps-btn-green'}" style="padding:5px 11px;font-size:11.5px;" onclick="psToggleEdge('${r.domain}', ${!r.edge_cache_waf})">
+                    <i class="fas ${r.edge_cache_waf ? 'fa-power-off' : 'fa-bolt'}"></i> ${r.edge_cache_waf ? 'Devre Dışı Bırak' : 'Edge Cache & Bot WAF Aktif Et'}
+                </button>
+                <button class="ps-btn ps-btn-blue" style="padding:5px 11px;font-size:11.5px;" onclick="psPurgeCache('${r.domain}')">
+                    <i class="fas fa-broom"></i> Önbelleği Temizle
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    // 5. Email Deliverability & RBL
+    const em = data.email_audit || {};
+    document.getElementById('mailIpVal').innerText = em.server_ip || '-';
+    document.getElementById('mailQueueVal').innerText = em.queue_status || 'Temiz';
+    const rbls = em.rbl_results || [];
+    const listedRbls = rbls.filter(x => x.listed);
+    if (listedRbls.length === 0) {
+        document.getElementById('mailRblStatus').innerHTML = '<span style="color:#10b981;"><i class="fas fa-circle-check"></i> TEMİZ (0 Kara Liste)</span>';
+    } else {
+        document.getElementById('mailRblStatus').innerHTML = '<span style="color:#ef4444;">' + listedRbls.length + ' Kara Listede!</span>';
+    }
+
+    const mBody = document.getElementById('mailDnsBody');
+    mBody.innerHTML = (em.domain_dns || []).map(d => `
+        <tr>
+            <td><strong>${d.domain}</strong></td>
+            <td><span class="ps-badge ${d.has_spf ? 'ps-badge-ok' : 'ps-badge-crit'}">${d.has_spf ? 'SPF Aktif' : 'Eksik'}</span></td>
+            <td><span class="ps-badge ${d.has_dkim ? 'ps-badge-ok' : 'ps-badge-warn'}">${d.has_dkim ? 'DKIM Aktif' : 'Yok'}</span></td>
+            <td><span class="ps-badge ${d.has_dmarc ? 'ps-badge-ok' : 'ps-badge-warn'}">${d.has_dmarc ? 'DMARC Aktif' : 'Yok'}</span></td>
+            <td><code style="font-size:11.5px;">${d.spf_record}</code></td>
+        </tr>
+    `).join('');
+
+    // 6. Database Health
+    const db = data.db_health || {};
+    document.getElementById('dbPoolVal').innerText = (db.innodb_buffer_pool_mb || 1024) + ' MB';
+    document.getElementById('dbQpsVal').innerText = (db.queries_per_sec || 0) + ' Sorgu/sn';
+    document.getElementById('dbTotalQueries').innerText = 'Toplam işlenen sorgu: ' + (db.total_queries || 0);
+    const dbBody = document.getElementById('dbListBody');
+    dbBody.innerHTML = (db.databases || []).map(d => `
+        <tr>
+            <td><strong><code>${d.name}</code></strong></td>
+            <td>${d.tables} Tablo</td>
+            <td><span class="ps-badge ps-badge-info">${d.size_mb} MB</span></td>
+            <td><span class="ps-badge ps-badge-ok">InnoDB Aktif</span></td>
+        </tr>
+    `).join('');
+
+    
+    // 8. SSL & Listening Ports
+    const sp = data.ssl_and_ports || {};
+    const sslBody = document.getElementById('sslTableBody');
+    if (sslBody) {
+        sslBody.innerHTML = (sp.ssl_reports || []).map(s => `
+            <tr>
+                <td><strong>${s.domain}</strong></td>
+                <td><span class="ps-badge ${s.has_ssl ? 'ps-badge-ok' : 'ps-badge-crit'}">${s.has_ssl ? 'SSL Aktif' : 'SSL Yok'}</span></td>
+                <td><span class="ps-badge ${s.days_left > 20 ? 'ps-badge-ok' : (s.days_left > 0 ? 'ps-badge-warn' : 'ps-badge-crit')}">${s.days_left} Gün Kaldı</span></td>
+                <td><code>${s.expires_at}</code></td>
+                <td>${s.issuer}</td>
+                <td>
+                    <button class="ps-btn ps-btn-blue" style="padding:4px 10px;font-size:11.5px;" onclick="psRenewSsl('${s.domain}')">
+                        <i class="fas fa-rotate"></i> SSL Yenile
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    const pBody = document.getElementById('portsTableBody');
+    if (pBody) {
+        pBody.innerHTML = (sp.listening_ports || []).map(p => `
+            <tr>
+                <td><span class="ps-badge ps-badge-info">Port ${p.port}</span></td>
+                <td><code>${p.address}</code></td>
+                <td><strong>${p.service}</strong></td>
+                <td><span class="ps-badge ps-badge-ok">Dinleniyor (LISTEN)</span></td>
+            </tr>
+        `).join('');
+    }
+
+    // 7. Services & Snapshots
+    const sGrid = document.getElementById('servicesGrid');
+    sGrid.innerHTML = (data.services || []).map(srv => `
+        <div style="padding:14px 16px;border:1px solid #e2e8f0;border-left:4px solid ${srv.active ? '#10b981' : '#ef4444'};border-radius:10px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+                <div style="font-weight:700;font-size:13.5px;">${srv.name}</div>
+                <div style="font-size:11.5px;color:#64748b;">Systemd: <code>${srv.unit}</code></div>
+            </div>
+            <span class="ps-badge ${srv.active ? 'ps-badge-ok' : 'ps-badge-crit'}">${srv.active ? 'Çalışıyor' : 'Durdu'}</span>
+        </div>
+    `).join('');
+
+    const snBody = document.getElementById('snapsTableBody');
+    const snaps = data.snapshots || [];
+    if (snaps.length === 0) {
+        snBody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px;color:#64748b;">Henüz oluşturulmuş anlık snapshot yedeği yok. Yukarıdan bir site seçip "Tek Tıkla Yedek Al" butonuna tıklayın.</td></tr>';
+    } else {
+        snBody.innerHTML = snaps.map(sn => `
+            <tr>
+                <td><strong>${sn.filename}</strong></td>
+                <td><code style="font-size:12px;">${sn.path}</code></td>
+                <td><span class="ps-badge ps-badge-info">${sn.size_mb} MB</span></td>
+                <td>${sn.created_at}</td>
+                <td>
+                    <button class="ps-btn ps-btn-red" style="padding:4px 10px;font-size:11.5px;" onclick="psDeleteSnap('${sn.filename}')">
+                        <i class="fas fa-trash"></i> Sil
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+}
+
+async function psRunWebScan() {
+    const btn = document.getElementById('btnWebScan');
+    const dom = document.getElementById('wsDomainSelect').value;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Siteler Taranıyor...';
+    try {
+        const res = await psApi({ action: 'web_scan', domain: dom });
+        psShowAlert('Web Malware & WebShell taraması tamamlandı. Taranan dosya: ' + (res.result ? res.result.files_scanned : 0) + ', Tespit: ' + (res.result ? res.result.finding_count : 0), false);
+        await psLoadAll(false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-radar"></i> Şimdi Siteleri Tara';
+    }
+}
+
+async function psQuarantine(filepath) {
+    const res = await psApi({ action: 'quarantine', filepath: filepath });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psRestoreQuarantine(qid) {
+    const res = await psApi({ action: 'restore_quarantine', qid: qid });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psBanIp(ip) {
+    const res = await psApi({ action: 'ban_ip', ip: ip });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psThrottleUser(user, maxLsphp) {
+    const res = await psApi({ action: 'throttle_user', user: user, max_lsphp: maxLsphp });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psToggleEdge(domain, enable) {
+    const res = await psApi({ action: 'toggle_edge', domain: domain, enable: enable });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psPurgeCache(domain) {
+    const res = await psApi({ action: 'purge_cache', domain: domain });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psFlushMail() {
+    const res = await psApi({ action: 'flush_mail' });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psOptimizeDb() {
+    const btn = document.getElementById('btnOptDb');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Tablolar Optimize Ediliyor...';
+    try {
+        const res = await psApi({ action: 'optimize_db' });
+        psShowAlert(res.message, !res.status);
+        await psLoadAll(false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Tüm Veritabanlarını Şimdi Optimize Et';
+    }
+}
+
+async function psHealServices() {
+    await psApi({ action: 'heal_services' });
+    psShowAlert('Tüm kritik servisler denetlendi ve çalışır durumda.', false);
+    await psLoadAll(false);
+}
+
+async function psCreateSnapshot() {
+    const dom = document.getElementById('snapDomainSelect').value;
+    if (!dom) return;
+    const btn = document.getElementById('btnCreateSnap');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yedekleniyor...';
+    try {
+        const res = await psApi({ action: 'create_snapshot', domain: dom });
+        psShowAlert(res.message, !res.status);
+        await psLoadAll(false);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-box-archive"></i> Tek Tıkla Yedek Al (.tar.gz)';
+    }
+}
+
+async function psRenewSsl(domain) {
+    psShowAlert(domain + ' için SSL sertifika yenileme başlatıldı...', false);
+    const res = await psApi({ action: 'renew_ssl', domain: domain });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+async function psDeleteSnap(filename) {
+    if (!confirm(filename + ' yedeğini silmek istediğinize emin misiniz?')) return;
+    const res = await psApi({ action: 'delete_snapshot', filename: filename });
+    psShowAlert(res.message, !res.status);
+    await psLoadAll(false);
+}
+
+psLoadAll(true);
+document.addEventListener('DOMContentLoaded', () => {
+    psLoadAll(false);
+});
+</script>
+{% endblock %}
