@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-CyberPanel Security Shield & CPU Guard & AI Bot Shield Engine v4.0
+CyberPanel Security Shield & CPU Guard & AI Bot Shield Engine v4.1
 Developer & Architect: Tayfun Taşkın (https://tayfuntaskin.com.tr)
 Provides:
 1. Deep Server Malware & Rootkit Scanner (Processes, memfd/deleted, /proc bind-mounts,
@@ -637,7 +637,7 @@ def check_file_integrity():
 
 
 # ==============================================================================
-# AI BOT BLOCKER & TRAFFIC REDUCER ENGINE (v4.0)
+# AI BOT BLOCKER & TRAFFIC REDUCER ENGINE (v4.1)
 # Developer: Tayfun Taşkın (https://tayfuntaskin.com.tr)
 # ==============================================================================
 
@@ -739,6 +739,19 @@ def generate_htaccess_ai_block(patterns):
         escaped = "|".join(re.escape(p) for p in chunk)
         flags = "[NC,OR]" if idx < len(chunks) - 1 else "[NC]"
         lines.append(f"    RewriteCond %{{HTTP_USER_AGENT}} ({escaped}) {flags}")
+    lines.append("    RewriteRule ^ - [F,L]")
+    lines.append("")
+    lines.append("    # Layer 4A (v4.1): Block Referer-less & Non-XHR Faceted Search / Filter Botnet Floods (PrestaShop, WooCommerce, OpenCart)")
+    lines.append("    RewriteCond %{REQUEST_URI} !^/\\.well-known/acme-challenge/ [NC]")
+    lines.append("    RewriteCond %{QUERY_STRING} (^|&)(q|order|resultsPerPage|orderby|filter_|min_price|max_price)= [NC]")
+    lines.append("    RewriteCond %{HTTP_REFERER} ^(-|)$")
+    lines.append("    RewriteCond %{HTTP_X_REQUESTED_WITH} !^XMLHttpRequest$ [NC]")
+    lines.append("    RewriteRule ^ - [F,L]")
+    lines.append("")
+    lines.append("    # Layer 4B (v4.1): Block Obsolete Spoofed Browser Botnets (Chrome 50-99 / Firefox 40-89) on Dynamic Pages")
+    lines.append("    RewriteCond %{REQUEST_URI} !^/\\.well-known/acme-challenge/ [NC]")
+    lines.append("    RewriteCond %{REQUEST_URI} !\\.(css|js|jpg|jpeg|png|webp|gif|svg|woff|woff2|ico|txt|xml)$ [NC]")
+    lines.append("    RewriteCond %{HTTP_USER_AGENT} (Chrome/([5-9][0-9])\\.|Firefox/([4-8][0-9])\\.) [NC]")
     lines.append("    RewriteRule ^ - [F,L]")
     lines.append("</IfModule>")
     lines.append(AI_SHIELD_END)

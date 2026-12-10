@@ -1,13 +1,13 @@
 <p align="right"><strong>Dil / Language:</strong> <a href="README.md">🇬🇧 English</a> · <strong>🇹🇷 Türkçe</strong></p>
 
-# CyberPanel Security Shield v4.0 & Pro Enterprise Suite (Open Source)
+# CyberPanel Security Shield v4.1 & Pro Enterprise Suite (Open Source)
 
-![CyberPanel Security Shield v4.0 — AI Bot Blocker & Traffic Reducer](docs/images/cover-v4-ai-bot-shield.jpg)
+![CyberPanel Security Shield v4.1 — AI Bot Blocker & Traffic Reducer](docs/images/cover-v4-ai-bot-shield.jpg)
 
 CyberPanel + OpenLiteSpeed sunucuları için geliştirilmiş **ücretsiz, açık kaynaklı, denetlenebilir** güvenlik ve kurumsal yönetim eklenti paketi.
 
 Bu depo iki ana modülü tek çatı altında sunar:
-1. **Security Shield & CPU Guard v4.0** — 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı, Rootkit/Malware Tarayıcı, Canlı CPU/RAM Koruması ve Fail2Ban Entegrasyonu.
+1. **Security Shield & CPU Guard v4.1** — 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı, Rootkit/Malware Tarayıcı, Canlı CPU/RAM Koruması ve Fail2Ban Entegrasyonu.
 2. **CyberPanel Pro Enterprise Suite v3.5** — Ücretli eklentilere açık kaynak alternatif: WordPress Toplu Yönetici, Yedekleme, Güvenlik Tarama ve Sunucu Operasyon Merkezi.
 
 > Resmi proje sayfası ve detaylı teknik belgeler: **[tayfuntaskin.com.tr/yazilimlar](https://tayfuntaskin.com.tr/yazilimlar)**
@@ -16,13 +16,17 @@ Bu depo iki ana modülü tek çatı altında sunar:
 
 ## Özellikler
 
-### 1. 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı (v4.0)
+### 1. 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı (v4.1)
 - **Katman 1 — OpenLiteSpeed Edge (`.htaccess`) Bloklama:** 49+ yapay zeka kazıyıcı ve agresif SEO botunu (`GPTBot`, `ClaudeBot`, `Bytespider`, `CCBot`, `Amazonbot`, `Meta-ExternalAgent`, `AhrefsBot`, `SemrushBot` vb.) **PHP/MySQL hiç tetiklenmeden** `HTTP 403` ile keser; trafik ve CPU kullanımını dramatik biçimde düşürür.
 - **Katman 2 — Fail2Ban `cyberpanel-aibot` Jail:** Agresif bot IP'lerini sunucu güvenlik duvarı düzeyinde otomatik banlar.
 - **Katman 3 — Canlı Telemetri Arayüzü (`/firewall/securityShield`):** Engellenen bot dağılımı, kurtarılan bant genişliği tahmini ve tek tıkla kural güncelleme.
 - **Güvenli Arama Motoru Beyaz Listesi:** `Googlebot`, `Bingbot`, `WhatsApp`, `YandexBot` ve gerçek tarayıcılar (`HTTP 200`) hiçbir şekilde etkilenmez.
 
-![AI Bot Blocker v4.0 Arayüzü](docs/images/ui-ai-bot-blocker-v4.jpg)
+![AI Bot Blocker v4.1 Arayüzü](docs/images/ui-ai-bot-blocker-v4.jpg)
+
+### 1B. Katman 4 — E-Ticaret Filtre & Sahte Tarayıcı Botnet L7 Saldırı Kalkanı (v4.1.0 YENİ)
+- **Referer'sız Filtre Flood Engeli:** PrestaShop, WooCommerce ve OpenCart mağazalarında `?q=`, `?order=`, `?orderby=`, `?filter_`, `?min_price=`, `?max_price=`, `?resultsPerPage=` gibi milyonlarca filtre kombinasyonuna proxy botnet ile saldıran istekleri OpenLiteSpeed kenar katmanında (0ms PHP, 0 MySQL) **`HTTP 403`** ile keser; site içi gerçek müşteri filtrelemelerine dokunmaz.
+- **Eski Sahte Tarayıcı Botnet Engeli:** Dinamik PHP sayfalarına eski sahte `Chrome/50–99` ve `Firefox/40–89` User-Agent ile saldıran botnet isteklerini kenarda engeller.
 
 ### 2. Security Shield & CPU Guard
 - Linux Rootkit & şüpheli süreç (gsocket, gizli `/proc` bind mount vb.) taraması
@@ -63,7 +67,7 @@ sudo bash install.sh
 cyberpanel-security-shield/
 ├── install.sh                  # Otomatik kurulum betiği
 ├── src/
-│   ├── security_guard.py       # Security Shield, CPU Guard & 3 Katmanlı AI Bot Engelleyici v4.0
+│   ├── security_guard.py       # Security Shield, CPU Guard & 3 Katmanlı AI Bot Engelleyici v4.1
 │   └── pro_suite.py            # CyberPanel Pro Enterprise Suite v3.5 backend
 ├── templates/
 │   ├── securityShield.html     # CyberPanel Security Shield Django arayüzü
@@ -77,7 +81,7 @@ cyberpanel-security-shield/
 
 ## Sürüm Geçmişi
 
-- **v4.0.0** — 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı (OpenLiteSpeed Edge + Fail2Ban + Canlı Telemetri UI)
+- **v4.1.0** — 3 Katmanlı Yapay Zeka (AI) Bot Engelleyici & Trafik Azaltıcı (OpenLiteSpeed Edge + Fail2Ban + Canlı Telemetri UI)
 - **v3.5.0** — CyberPanel Pro Enterprise Suite tam panel entegrasyonu ve yenilenmiş arayüz
 - **v3.0.0** — Security Shield, Rootkit tarama ve CPU Guard çekirdek modülü
 
