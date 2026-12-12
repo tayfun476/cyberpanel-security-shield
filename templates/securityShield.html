@@ -1,398 +1,7 @@
 {% extends "baseTemplate/index.html" %}
 {% load i18n %}
 {% block title %}Güvenlik Kalkanı & CPU Koruyucu - CyberPanel
-<!-- === ON-DEMAND LIVE ATTACK & TRAFFIC SOC OVERLAY (v4.2.0) === -->
-<style>
-#sgSocOverlay {
-  position: fixed; inset: 0; z-index: 99999;
-  background: #070a12; color: #e2e8f0;
-  display: none; flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-#sgSocOverlay.is-open { display: flex; }
-.soc-topbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 18px; background: #0d1322; border-bottom: 1px solid rgba(248,156,129,0.22);
-}
-.soc-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #fff; }
-.soc-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: socPulse 1.5s infinite; }
-@keyframes socPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-.soc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.soc-btn {
-  padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.25);
-  background: rgba(30,41,59,0.75); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-.soc-btn:hover { border-color: #F89C81; color: #fff; }
-.soc-btn.active { background: #F89C81; color: #111827; border-color: #F89C81; }
-.soc-btn-close { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
-.soc-select {
-  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.28);
-  background: #111827; color: #f8fafc; font-size: 12px;
-}
-.soc-kpi-strip {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
-  padding: 10px 18px; background: #0a0f1c; border-bottom: 1px solid rgba(148,163,184,0.12);
-}
-.soc-kpi {
-  padding: 8px 12px; border-radius: 9px; background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.14);
-}
-.soc-kpi small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
-.soc-kpi strong { display: block; font-size: 17px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.soc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; overflow: hidden; }
-#sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1.15fr 1fr; }
-.soc-map-pane { position: relative; background: radial-gradient(circle at 55% 45%, #121c33 0%, #070a12 78%); overflow: hidden; display: none; }
-#sgSocOverlay[data-mode="map"] .soc-map-pane,
-#sgSocOverlay[data-mode="hybrid"] .soc-map-pane { display: block; }
-#sgSocCanvas { width: 100%; height: 100%; display: block; }
-.soc-map-hud {
-  position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px;
-  pointer-events: none;
-}
-.soc-map-pill {
-  padding: 5px 10px; border-radius: 999px; background: rgba(7,10,18,0.82);
-  border: 1px solid rgba(248,156,129,0.28); font-size: 11px; color: #e2e8f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-.soc-cli-pane {
-  display: none; flex-direction: column; background: #05080f;
-  border-left: 1px solid rgba(148,163,184,0.16); min-height: 0;
-}
-#sgSocOverlay[data-mode="cli"] .soc-cli-pane,
-#sgSocOverlay[data-mode="hybrid"] .soc-cli-pane { display: flex; }
-.soc-cli-header {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 8px 14px; background: #0b1120; border-bottom: 1px solid rgba(148,163,184,0.14);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #34d399;
-}
-.soc-cli-log {
-  flex: 1; overflow-y: auto; padding: 10px 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px; line-height: 1.58;
-}
-.soc-line {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
-  padding: 3px 6px; border-bottom: 1px solid rgba(30,41,59,0.55);
-}
-.soc-line:hover { background: rgba(30,41,59,0.45); }
-.soc-st-403 { color: #f87171; font-weight: 800; }
-.soc-st-200 { color: #34d399; font-weight: 700; }
-.soc-st-5xx { color: #fbbf24; font-weight: 800; }
-.soc-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
-.soc-tag-threat { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
-.soc-tag-ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
-.soc-ban-mini {
-  margin-left: auto; padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(239,68,68,0.45);
-  background: rgba(239,68,68,0.15); color: #fca5a5; font-size: 10px; cursor: pointer;
-}
-.soc-ban-mini:hover { background: #ef4444; color: #fff; }
-@media (max-width: 980px) {
-  #sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-  .soc-kpi-strip { grid-template-columns: repeat(2, 1fr); }
-}
-</style>
 
-<div id="sgSocOverlay" data-mode="hybrid" aria-hidden="true">
-  <div class="soc-topbar">
-    <div class="soc-brand">
-      <span class="soc-live-dot" id="socLiveDot"></span>
-      <span>CYBERPANEL SHIELD v4.2 · CANLI SOC İZLEME</span>
-      <span id="socClock" style="font-family:monospace;font-size:12px;color:#94a3b8;">--:--:--</span>
-    </div>
-    <div class="soc-controls">
-      <button type="button" class="soc-btn" data-soc-mode="map" onclick="sgSocSetMode('map')">🌍 Dünya Haritası</button>
-      <button type="button" class="soc-btn" data-soc-mode="cli" onclick="sgSocSetMode('cli')">💻 Komut Satırı (CLI)</button>
-      <button type="button" class="soc-btn active" data-soc-mode="hybrid" onclick="sgSocSetMode('hybrid')">📊 Hibrit SOC</button>
-      <select id="socDomainSelect" class="soc-select" onchange="sgSocPollNow()">
-        <option value="ALL">Tüm Siteler</option>
-      </select>
-      <select id="socFilterSelect" class="soc-select" onchange="sgSocRenderCli()">
-        <option value="ALL">Tüm Trafik</option>
-        <option value="403">Sadece Engellenenler (403)</option>
-        <option value="THREAT">Sadece AI &amp; Botnet</option>
-      </select>
-      <button type="button" class="soc-btn" id="socPauseBtn" onclick="sgSocTogglePause()">⏸ Duraklat</button>
-      <button type="button" class="soc-btn soc-btn-close" onclick="sgSocClose()">✕ Kapat (ESC)</button>
-    </div>
-  </div>
-
-  <div class="soc-kpi-strip">
-    <div class="soc-kpi"><small>Engellenen Saldırı (403)</small><strong id="socKpi403" style="color:#f87171;">0</strong></div>
-    <div class="soc-kpi"><small>İzin Verilen (200 OK)</small><strong id="socKpi200" style="color:#34d399;">0</strong></div>
-    <div class="soc-kpi"><small>Sunucu Load Avg</small><strong id="socKpiLoad" style="color:#60a5fa;">-</strong></div>
-    <div class="soc-kpi"><small>Aktif LSPHP</small><strong id="socKpiPhp" style="color:#F89C81;">0</strong></div>
-    <div class="soc-kpi"><small>En Çok Saldıran Ülkeler</small><strong id="socKpiCountries" style="font-size:13px;color:#e2e8f0;">-</strong></div>
-  </div>
-
-  <div class="soc-body">
-    <div class="soc-map-pane">
-      <canvas id="sgSocCanvas"></canvas>
-      <div class="soc-map-hud">
-        <span class="soc-map-pill"><span style="color:#f87171;">●</span> 403 Engellenen Bot / Flood</span>
-        <span class="soc-map-pill"><span style="color:#34d399;">●</span> 200 Gerçek Trafik</span>
-        <span class="soc-map-pill"><span style="color:#F89C81;">◉</span> Hedef Sunucu (EU)</span>
-      </div>
-    </div>
-
-    <div class="soc-cli-pane">
-      <div class="soc-cli-header">
-        <span>root@cyberpanel-shield:~# tail -f /home/*/logs/*.access_log --shield-v4.2</span>
-        <span id="socStreamStatus" style="color:#F89C81;">CANLI AKIŞ (2.5s)</span>
-      </div>
-      <div class="soc-cli-log" id="socCliLog">
-        <div style="color:#64748b;">Canlı sunucu telemetrisi bağlanıyor...</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  let socOpen = false;
-  let socPaused = false;
-  let socTimer = null;
-  let socAnimId = null;
-  let socLastEvents = [];
-  let socArcs = [];
-  let socServerCoords = { lat: 50.11, lon: 8.68 };
-  let socDomainsPopulated = false;
-
-  // Lightweight continent vector polygons (lon, lat pairs) for zero-CDN world map
-  const WORLD_POLYS = [
-    // North America
-    [[-168,65],[-140,70],[-95,70],[-60,47],[-80,25],[-98,18],[-118,32],[-125,49],[-150,60]],
-    // South America
-    [[-80,10],[-60,8],[-35,-6],[-40,-22],[-58,-38],[-68,-54],[-75,-45],[-78,-5]],
-    // Europe
-    [[-10,36],[0,43],[4,52],[10,58],[28,70],[42,66],[40,46],[28,41],[14,40],[4,42]],
-    // Africa
-    [[-17,15],[10,37],[32,31],[43,12],[51,11],[40,-15],[20,-35],[12,-18],[8,4],[-15,10]],
-    // Asia
-    [[28,41],[42,66],[95,73],[142,68],[170,64],[145,42],[122,31],[108,18],[102,2],[96,16],[77,8],[66,25],[48,30],[35,36]],
-    // Australia
-    [[114,-22],[130,-12],[142,-12],[153,-28],[146,-38],[132,-32],[115,-34]],
-  ];
-
-  function project(lon, lat, w, h) {
-    const x = ((lon + 180) / 360) * w;
-    const y = ((90 - lat) / 180) * h;
-    return [x, y];
-  }
-
-  function resizeCanvas() {
-    const c = document.getElementById('sgSocCanvas');
-    if (!c || !c.parentElement) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = c.parentElement.clientWidth || 600;
-    const h = c.parentElement.clientHeight || 400;
-    c.width = Math.floor(w * dpr);
-    c.height = Math.floor(h * dpr);
-    const ctx = c.getContext('2d');
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function drawMapLoop() {
-    if (!socOpen) return;
-    const c = document.getElementById('sgSocCanvas');
-    const mode = document.getElementById('sgSocOverlay').getAttribute('data-mode');
-    if (c && (mode === 'map' || mode === 'hybrid')) {
-      const ctx = c.getContext('2d');
-      const w = c.parentElement.clientWidth || 600;
-      const h = c.parentElement.clientHeight || 400;
-      ctx.clearRect(0, 0, w, h);
-
-      // Subtle radar grid
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
-      for (let gy = 0; gy < h; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
-
-      // Draw continents
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
-      ctx.strokeStyle = 'rgba(248, 156, 129, 0.25)';
-      ctx.lineWidth = 1.1;
-      for (const poly of WORLD_POLYS) {
-        ctx.beginPath();
-        poly.forEach((pt, idx) => {
-          const [px, py] = project(pt[0], pt[1], w, h);
-          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Target server beacon
-      const [sx, sy] = project(socServerCoords.lon, socServerCoords.lat, w, h);
-      const pulseR = 6 + ((Date.now() / 45) % 18);
-      ctx.strokeStyle = 'rgba(248, 156, 129, ' + (1 - (pulseR - 6) / 18).toFixed(2) + ')';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(sx, sy, pulseR, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#F89C81';
-      ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
-
-      // Animated attack & traffic arcs
-      for (let i = socArcs.length - 1; i >= 0; i--) {
-        const a = socArcs[i];
-        a.p += a.speed;
-        if (a.p > 1.35) { socArcs.splice(i, 1); continue; }
-        const [x1, y1] = project(a.lon, a.lat, w, h);
-        const mx = (x1 + sx) / 2;
-        const my = Math.min(y1, sy) - Math.max(35, Math.hypot(sx - x1, sy - y1) * 0.25);
-        const t = Math.min(1, a.p);
-        const alpha = a.p > 1 ? Math.max(0, 1 - (a.p - 1) / 0.35) : 0.85;
-        const color = a.status === 403 ? `rgba(248,113,113,${alpha.toFixed(2)})`
-                    : (a.status >= 500 ? `rgba(251,191,36,${alpha.toFixed(2)})` : `rgba(52,211,153,${(alpha * 0.65).toFixed(2)})`);
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = a.status === 403 ? 1.8 : 1.1;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(mx, my, sx, sy);
-        ctx.stroke();
-
-        // Moving projectile dot along quadratic curve
-        const qx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * sx;
-        const qy = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * sy;
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(qx, qy, a.status === 403 ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
-
-        // Source dot + CC label
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, Math.PI * 2); ctx.fill();
-        if (a.cc && a.status === 403) {
-          ctx.font = '10px monospace';
-          ctx.fillText(a.cc, x1 + 5, y1 - 4);
-        }
-      }
-    }
-    socAnimId = requestAnimationFrame(drawMapLoop);
-  }
-
-  function escHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  window.sgSocRenderCli = function () {
-    const box = document.getElementById('socCliLog');
-    if (!box) return;
-    const filt = (document.getElementById('socFilterSelect') || {}).value || 'ALL';
-    const rows = socLastEvents.filter(e => {
-      if (filt === '403') return e.status === 403;
-      if (filt === 'THREAT') return e.threat === 'AI_BOT' || e.threat === 'FACETED_FLOOD' || e.threat === 'SPOOFED_BOTNET';
-      return true;
-    });
-    if (!rows.length) {
-      box.innerHTML = '<div style="color:#64748b;padding:12px;">Seçili filtreye uyan yeni olay bekleniyor...</div>';
-      return;
-    }
-    box.innerHTML = rows.map(e => {
-      const stCls = e.status === 403 ? 'soc-st-403' : (e.status >= 500 ? 'soc-st-5xx' : 'soc-st-200');
-      const tagCls = e.status === 403 ? 'soc-tag soc-tag-threat' : 'soc-tag soc-tag-ok';
-      const banBtn = e.status === 403 ? `<button type="button" class="soc-ban-mini" onclick="sgSocBanIp('${escHtml(e.ip)}')">BAN</button>` : '';
-      return `<div class="soc-line">
-        <span style="color:#64748b;">[${escHtml(e.ts)}]</span>
-        <span class="${stCls}">${e.status}</span>
-        <span class="${tagCls}">${escHtml(e.threat)}</span>
-        <span style="color:#93c5fd;">${escHtml(e.domain)}</span>
-        <span style="color:#F89C81;">${escHtml(e.ip)} <small style="color:#94a3b8;">(${escHtml(e.cc)})</small></span>
-        <span style="color:#e2e8f0;word-break:break-all;">${escHtml(e.method)} ${escHtml(e.path)}</span>
-        ${banBtn}
-      </div>`;
-    }).join('');
-  };
-
-  window.sgSocPollNow = async function () {
-    if (!socOpen || socPaused) return;
-    const dom = (document.getElementById('socDomainSelect') || {}).value || 'ALL';
-    try {
-      const res = await sgApiCall('/firewall/securityShieldApi', { action: 'live_traffic_feed', domain: dom, limit: 65 });
-      if (!res || !res.status) return;
-      if (res.server_coords) socServerCoords = res.server_coords;
-      document.getElementById('socClock').textContent = res.server_time || '';
-      const sum = res.summary || {};
-      document.getElementById('socKpi403').textContent = sum.blocked_403 ?? 0;
-      document.getElementById('socKpi200').textContent = sum.allowed_200 ?? 0;
-      document.getElementById('socKpiLoad').textContent = sum.load_avg || '-';
-      document.getElementById('socKpiPhp').textContent = sum.active_lsphp ?? 0;
-      document.getElementById('socKpiCountries').textContent = (sum.top_countries || []).map(c => c.cc + ':' + c.count).join(' · ') || 'Temiz';
-
-      if (!socDomainsPopulated && Array.isArray(res.domains)) {
-        const sel = document.getElementById('socDomainSelect');
-        res.domains.forEach(d => {
-          const opt = document.createElement('option');
-          opt.value = d; opt.textContent = d;
-          sel.appendChild(opt);
-        });
-        socDomainsPopulated = true;
-      }
-
-      socLastEvents = res.events || [];
-      window.sgSocRenderCli();
-
-      // Spawn animated arcs for recent events (limit 24 active arcs for 60fps smoothness)
-      const slice = socLastEvents.slice(0, 18);
-      slice.forEach((ev, idx) => {
-        if (socArcs.length < 32 && (ev.lat || ev.lon)) {
-          socArcs.push({
-            lat: ev.lat, lon: ev.lon, cc: ev.cc, status: ev.status,
-            p: -(idx * 0.04), speed: ev.status === 403 ? 0.018 : 0.012
-          });
-        }
-      });
-    } catch (err) {
-      document.getElementById('socStreamStatus').textContent = 'BAĞLANTI YENİLENİYOR...';
-    }
-  };
-
-  window.sgSocSetMode = function (mode) {
-    const ov = document.getElementById('sgSocOverlay');
-    ov.setAttribute('data-mode', mode);
-    ov.querySelectorAll('[data-soc-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-soc-mode') === mode));
-    setTimeout(resizeCanvas, 30);
-  };
-
-  window.sgSocTogglePause = function () {
-    socPaused = !socPaused;
-    document.getElementById('socPauseBtn').textContent = socPaused ? '▶ Devam Et' : '⏸ Duraklat';
-    document.getElementById('socStreamStatus').textContent = socPaused ? 'DURAKLATILDI' : 'CANLI AKIŞ (2.5s)';
-    if (!socPaused) window.sgSocPollNow();
-  };
-
-  window.sgSocBanIp = async function (ip) {
-    if (!confirm(ip + ' adresini Fail2Ban (cyberpanel-aibot) ile banlamak istiyor musunuz?')) return;
-    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'soc_ban_ip', ip: ip });
-    alert((res && res.message) ? res.message : 'İşlem tamamlandı.');
-  };
-
-  window.sgSocOpen = function (mode) {
-    const ov = document.getElementById('sgSocOverlay');
-    ov.classList.add('is-open');
-    ov.setAttribute('aria-hidden', 'false');
-    socOpen = true;
-    socPaused = false;
-    document.getElementById('socPauseBtn').textContent = '⏸ Duraklat';
-    window.sgSocSetMode(mode || 'hybrid');
-    resizeCanvas();
-    window.sgSocPollNow();
-    if (socTimer) clearInterval(socTimer);
-    socTimer = setInterval(window.sgSocPollNow, 2500);
-    if (socAnimId) cancelAnimationFrame(socAnimId);
-    socAnimId = requestAnimationFrame(drawMapLoop);
-  };
-
-  window.sgSocClose = function () {
-    const ov = document.getElementById('sgSocOverlay');
-    ov.classList.remove('is-open');
-    ov.setAttribute('aria-hidden', 'true');
-    socOpen = false;
-    if (socTimer) { clearInterval(socTimer); socTimer = null; }
-    if (socAnimId) { cancelAnimationFrame(socAnimId); socAnimId = null; }
-  };
-
-  window.addEventListener('resize', () => { if (socOpen) resizeCanvas(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && socOpen) window.sgSocClose(); });
-})();
-</script>
 {% endblock %}
 
 {% block content %}
@@ -1252,396 +861,719 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<!-- === ON-DEMAND LIVE ATTACK & TRAFFIC SOC OVERLAY (v4.2.0) === -->
+
+
+<!-- === CYBERPANEL SECURITY SHIELD v4.2.1 — ENTERPRISE ON-DEMAND SOC MONITOR === -->
 <style>
 #sgSocOverlay {
-  position: fixed; inset: 0; z-index: 99999;
-  background: #070a12; color: #e2e8f0;
-  display: none; flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  position: fixed; inset: 0; z-index: 999999;
+  background: #070c18; color: #e2e8f0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: none; flex-direction: column; overflow: hidden;
+  user-select: none;
 }
 #sgSocOverlay.is-open { display: flex; }
-.soc-topbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 18px; background: #0d1322; border-bottom: 1px solid rgba(248,156,129,0.22);
+
+/* Header Bar */
+.soc-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 20px; background: #0b1222; border-bottom: 1px solid #1e293b;
+  flex-shrink: 0; flex-wrap: wrap;
 }
-.soc-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #fff; }
-.soc-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: socPulse 1.5s infinite; }
-@keyframes socPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-.soc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.soc-btn {
-  padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.25);
-  background: rgba(30,41,59,0.75); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+.soc-brand { display: flex; align-items: center; gap: 10px; }
+.soc-brand-icon {
+  width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.35);
+  color: #22d3ee; box-shadow: 0 0 14px rgba(34,211,238,0.22);
 }
-.soc-btn:hover { border-color: #F89C81; color: #fff; }
-.soc-btn.active { background: #F89C81; color: #111827; border-color: #F89C81; }
-.soc-btn-close { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
-.soc-select {
-  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.28);
-  background: #111827; color: #f8fafc; font-size: 12px;
+.soc-title { font-size: 15px; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em; }
+.soc-live-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+  border-radius: 999px; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4);
+  color: #34d399; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
 }
+.soc-live-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #10b981;
+  box-shadow: 0 0 8px #10b981; animation: socPulse 1.4s infinite;
+}
+.soc-live-pill.is-paused { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.45); color: #fbbf24; }
+.soc-live-pill.is-paused .soc-live-dot { background: #f59e0b; animation: none; box-shadow: none; }
+@keyframes socPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+
+.soc-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.soc-mode-group {
+  display: inline-flex; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 3px; gap: 3px;
+}
+.soc-mode-btn {
+  background: transparent; border: 1px solid transparent; color: #94a3b8;
+  font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  transition: all .15s ease;
+}
+.soc-mode-btn:hover { color: #e2e8f0; }
+.soc-mode-btn.is-active {
+  background: rgba(34,211,238,0.14); border-color: rgba(34,211,238,0.5); color: #67e8f9;
+  box-shadow: 0 0 12px rgba(34,211,238,0.18);
+}
+#sgSocOverlay[data-mode="cli"] .soc-mode-btn.is-active {
+  background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.55); color: #34d399;
+  box-shadow: 0 0 12px rgba(16,185,129,0.2);
+}
+.soc-select, .soc-ctrl-btn {
+  background: #0f172a; border: 1px solid #1e293b; color: #cbd5e1;
+  font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 7px; cursor: pointer;
+}
+.soc-ctrl-btn:hover, .soc-select:hover { border-color: #334155; color: #f8fafc; }
+.soc-close-btn { border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+.soc-close-btn:hover { background: rgba(239,68,68,0.16); border-color: #ef4444; color: #fff; }
+
+/* 4-Card Telemetry KPI Strip */
 .soc-kpi-strip {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
-  padding: 10px 18px; background: #0a0f1c; border-bottom: 1px solid rgba(148,163,184,0.12);
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  padding: 14px 20px 10px; flex-shrink: 0;
 }
-.soc-kpi {
-  padding: 8px 12px; border-radius: 9px; background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.14);
+.soc-kpi-card {
+  background: #0c1425; border: 1px solid #1a263e; border-radius: 10px;
+  padding: 12px 16px; display: flex; flex-direction: column; gap: 4px;
+  position: relative; overflow: hidden;
 }
-.soc-kpi small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
-.soc-kpi strong { display: block; font-size: 17px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.soc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; overflow: hidden; }
-#sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1.15fr 1fr; }
-.soc-map-pane { position: relative; background: radial-gradient(circle at 55% 45%, #121c33 0%, #070a12 78%); overflow: hidden; display: none; }
+.soc-kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #94a3b8; }
+.soc-kpi-val { font-size: 24px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.soc-kpi-red { color: #ff4d6d; }
+.soc-kpi-green { color: #10b981; }
+.soc-kpi-cyan { color: #22d3ee; }
+.soc-kpi-blue { color: #38bdf8; }
+
+/* Main Workspace Body */
+.soc-body {
+  flex: 1; min-height: 0; padding: 4px 20px 12px;
+  display: grid; gap: 14px; overflow: hidden;
+}
+#sgSocOverlay[data-mode="map"] .soc-body { grid-template-columns: 1fr 310px; grid-template-rows: 1fr; }
+#sgSocOverlay[data-mode="cli"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+#sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr 300px; grid-template-rows: 1.15fr 0.85fr; }
+
+.soc-map-pane {
+  position: relative; background: #081020; border: 1px solid #1a2842; border-radius: 12px;
+  overflow: hidden; min-height: 220px; display: none;
+}
 #sgSocOverlay[data-mode="map"] .soc-map-pane,
 #sgSocOverlay[data-mode="hybrid"] .soc-map-pane { display: block; }
 #sgSocCanvas { width: 100%; height: 100%; display: block; }
-.soc-map-hud {
-  position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px;
-  pointer-events: none;
+
+.soc-map-legend {
+  position: absolute; left: 14px; bottom: 12px; display: flex; gap: 14px;
+  background: rgba(7,12,24,0.82); border: 1px solid #1e293b; border-radius: 8px;
+  padding: 5px 11px; font-size: 11px; color: #94a3b8; backdrop-filter: blur(6px);
 }
-.soc-map-pill {
-  padding: 5px 10px; border-radius: 999px; background: rgba(7,10,18,0.82);
-  border: 1px solid rgba(248,156,129,0.28); font-size: 11px; color: #e2e8f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.soc-leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+/* Right Sidebar (Countries & Top Attacker IPs) */
+.soc-sidebar {
+  display: none; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden;
 }
+#sgSocOverlay[data-mode="map"] .soc-sidebar { display: flex; }
+#sgSocOverlay[data-mode="hybrid"] .soc-sidebar { display: flex; grid-row: 1 / span 2; grid-column: 2; }
+
+.soc-side-card {
+  background: #0c1425; border: 1px solid #1a263e; border-radius: 12px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  flex: 1; min-height: 0; overflow: hidden;
+}
+.soc-side-hdr {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #94a3b8;
+  display: flex; align-items: center; gap: 7px; text-transform: uppercase;
+}
+.soc-side-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; padding-right: 2px; }
+.soc-cc-row { display: flex; flex-direction: column; gap: 5px; }
+.soc-cc-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.soc-cc-left { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #f1f5f9; }
+.soc-cc-right { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.soc-cc-cnt { color: #f8fafc; font-weight: 700; }
+.soc-cc-pct { color: #64748b; font-size: 11px; min-width: 30px; text-align: right; }
+.soc-cc-bar-bg { height: 5px; border-radius: 999px; background: #162238; overflow: hidden; }
+.soc-cc-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff3b5c, #f43f5e); transition: width .35s ease; }
+.soc-cc-bar-fill.is-ok { background: linear-gradient(90deg, #10b981, #34d399); }
+
+.soc-ip-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 0; border-bottom: 1px solid rgba(30,41,59,0.65); font-size: 12px;
+}
+.soc-ip-row:last-child { border-bottom: none; }
+.soc-ip-addr { font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; color: #e2e8f0; font-weight: 600; font-size: 12px; }
+.soc-ip-right { display: flex; align-items: center; gap: 7px; }
+.soc-ip-tag { font-size: 10px; font-weight: 700; color: #94a3b8; letter-spacing: 0.04em; }
+.soc-ban-btn {
+  background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #f87171;
+  font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px; cursor: pointer;
+  letter-spacing: 0.04em; transition: all .15s;
+}
+.soc-ban-btn:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+.soc-ban-btn.is-banned { background: rgba(16,185,129,0.16); border-color: #10b981; color: #34d399; cursor: default; }
+
+/* CLI Terminal Pane */
 .soc-cli-pane {
-  display: none; flex-direction: column; background: #05080f;
-  border-left: 1px solid rgba(148,163,184,0.16); min-height: 0;
+  display: none; flex-direction: column; background: #050a12; border: 1px solid #1a2842;
+  border-radius: 12px; overflow: hidden; min-height: 160px; user-select: text;
 }
 #sgSocOverlay[data-mode="cli"] .soc-cli-pane,
 #sgSocOverlay[data-mode="hybrid"] .soc-cli-pane { display: flex; }
-.soc-cli-header {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 8px 14px; background: #0b1120; border-bottom: 1px solid rgba(148,163,184,0.14);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #34d399;
-}
 .soc-cli-log {
-  flex: 1; overflow-y: auto; padding: 10px 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px; line-height: 1.58;
+  flex: 1; overflow-y: auto; padding: 12px 16px;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; font-size: 12.5px; line-height: 1.65;
 }
-.soc-line {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
-  padding: 3px 6px; border-bottom: 1px solid rgba(30,41,59,0.55);
+.soc-cli-line { display: flex; align-items: center; gap: 10px; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+.soc-cli-line:hover { background: rgba(30,41,59,0.45); }
+.soc-cli-ts { color: #64748b; }
+.soc-cli-st { font-weight: 800; min-width: 28px; }
+.soc-cli-st.st-403 { color: #ff4d6d; }
+.soc-cli-st.st-200 { color: #10b981; }
+.soc-cli-st.st-404 { color: #fbbf24; }
+.soc-cli-st.st-5xx { color: #f97316; }
+.soc-cli-thr { font-weight: 700; min-width: 138px; }
+.soc-cli-thr.t-AI_BOT { color: #ff4d6d; }
+.soc-cli-thr.t-FACETED_FLOOD { color: #fb923c; }
+.soc-cli-thr.t-SPOOFED_BOTNET { color: #c084fc; }
+.soc-cli-thr.t-BLOCKED_403 { color: #f43f5e; }
+.soc-cli-thr.t-NORMAL { color: #10b981; }
+.soc-cli-thr.t-NOT_FOUND { color: #fbbf24; }
+.soc-cli-ip { color: #e2e8f0; min-width: 120px; }
+.soc-cli-cc { color: #94a3b8; min-width: 24px; font-weight: 700; }
+.soc-cli-dom { color: #cbd5e1; min-width: 145px; overflow: hidden; text-overflow: ellipsis; }
+.soc-cli-mth { color: #f8fafc; font-weight: 700; }
+.soc-cli-path { color: #38bdf8; max-width: 310px; overflow: hidden; text-overflow: ellipsis; }
+.soc-cli-ua { color: #64748b; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.soc-cli-prompt {
+  padding: 8px 16px; border-top: 1px solid #111c30; background: #070d18;
+  font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; color: #34d399;
 }
-.soc-line:hover { background: rgba(30,41,59,0.45); }
-.soc-st-403 { color: #f87171; font-weight: 800; }
-.soc-st-200 { color: #34d399; font-weight: 700; }
-.soc-st-5xx { color: #fbbf24; font-weight: 800; }
-.soc-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
-.soc-tag-threat { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
-.soc-tag-ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
-.soc-ban-mini {
-  margin-left: auto; padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(239,68,68,0.45);
-  background: rgba(239,68,68,0.15); color: #fca5a5; font-size: 10px; cursor: pointer;
+.soc-cursor { display: inline-block; width: 8px; height: 14px; background: #10b981; vertical-align: middle; margin-left: 4px; animation: socPulse 1s infinite; }
+
+/* Footer */
+.soc-ftr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 20px; background: #080e1a; border-top: 1px solid #162033;
+  font-size: 11px; color: #64748b; flex-shrink: 0;
 }
-.soc-ban-mini:hover { background: #ef4444; color: #fff; }
 @media (max-width: 980px) {
-  #sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .soc-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  #sgSocOverlay[data-mode="map"] .soc-body,
+  #sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  #sgSocOverlay[data-mode="hybrid"] .soc-sidebar { grid-row: auto; grid-column: auto; }
+  .soc-sidebar { flex-direction: row; max-height: 210px; }
 }
 </style>
 
-<div id="sgSocOverlay" data-mode="hybrid" aria-hidden="true">
-  <div class="soc-topbar">
+<div id="sgSocOverlay" data-mode="map" aria-hidden="true">
+  <div class="soc-hdr">
     <div class="soc-brand">
-      <span class="soc-live-dot" id="socLiveDot"></span>
-      <span>CYBERPANEL SHIELD v4.2 · CANLI SOC İZLEME</span>
-      <span id="socClock" style="font-family:monospace;font-size:12px;color:#94a3b8;">--:--:--</span>
+      <span class="soc-brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <span class="soc-title">CyberPanel Security Shield v4.2.1 — Live SOC Monitor</span>
+      <span id="sgSocLivePill" class="soc-live-pill"><span class="soc-live-dot"></span> LIVE</span>
     </div>
     <div class="soc-controls">
-      <button type="button" class="soc-btn" data-soc-mode="map" onclick="sgSocSetMode('map')">🌍 Dünya Haritası</button>
-      <button type="button" class="soc-btn" data-soc-mode="cli" onclick="sgSocSetMode('cli')">💻 Komut Satırı (CLI)</button>
-      <button type="button" class="soc-btn active" data-soc-mode="hybrid" onclick="sgSocSetMode('hybrid')">📊 Hibrit SOC</button>
-      <select id="socDomainSelect" class="soc-select" onchange="sgSocPollNow()">
-        <option value="ALL">Tüm Siteler</option>
+      <div class="soc-mode-group">
+        <button type="button" class="soc-mode-btn is-active" data-soc-mode="map" onclick="sgSocSetMode('map')">World Map</button>
+        <button type="button" class="soc-mode-btn" data-soc-mode="cli" onclick="sgSocSetMode('cli')">CLI Terminal</button>
+        <button type="button" class="soc-mode-btn" data-soc-mode="hybrid" onclick="sgSocSetMode('hybrid')">Hybrid SOC</button>
+      </div>
+      <select id="sgSocDomain" class="soc-select" onchange="sgSocPollNow()">
+        <option value="ALL">All Domains</option>
       </select>
-      <select id="socFilterSelect" class="soc-select" onchange="sgSocRenderCli()">
-        <option value="ALL">Tüm Trafik</option>
-        <option value="403">Sadece Engellenenler (403)</option>
-        <option value="THREAT">Sadece AI &amp; Botnet</option>
+      <select id="sgSocThreatFilter" class="soc-select" onchange="sgSocRenderCli()">
+        <option value="ALL">All Threats</option>
+        <option value="BLOCKED">Only 403 Blocked</option>
+        <option value="AI_BOT">AI Bots</option>
+        <option value="FACETED_FLOOD">Faceted Flood</option>
+        <option value="SPOOFED_BOTNET">Spoofed Botnet</option>
       </select>
-      <button type="button" class="soc-btn" id="socPauseBtn" onclick="sgSocTogglePause()">⏸ Duraklat</button>
-      <button type="button" class="soc-btn soc-btn-close" onclick="sgSocClose()">✕ Kapat (ESC)</button>
+      <button type="button" id="sgSocPauseBtn" class="soc-ctrl-btn" onclick="sgSocTogglePause()">⏸ Pause</button>
+      <button type="button" class="soc-ctrl-btn" onclick="sgSocClear()">Clear</button>
+      <button type="button" class="soc-ctrl-btn soc-close-btn" onclick="sgSocClose()">[ESC] Close</button>
     </div>
   </div>
 
   <div class="soc-kpi-strip">
-    <div class="soc-kpi"><small>Engellenen Saldırı (403)</small><strong id="socKpi403" style="color:#f87171;">0</strong></div>
-    <div class="soc-kpi"><small>İzin Verilen (200 OK)</small><strong id="socKpi200" style="color:#34d399;">0</strong></div>
-    <div class="soc-kpi"><small>Sunucu Load Avg</small><strong id="socKpiLoad" style="color:#60a5fa;">-</strong></div>
-    <div class="soc-kpi"><small>Aktif LSPHP</small><strong id="socKpiPhp" style="color:#F89C81;">0</strong></div>
-    <div class="soc-kpi"><small>En Çok Saldıran Ülkeler</small><strong id="socKpiCountries" style="font-size:13px;color:#e2e8f0;">-</strong></div>
+    <div class="soc-kpi-card">
+      <div class="soc-kpi-top"><span>403 BLOCKED</span><span style="color:#ff4d6d;">↘</span></div>
+      <div id="sgSocKpiBlocked" class="soc-kpi-val soc-kpi-red">0</div>
+    </div>
+    <div class="soc-kpi-card">
+      <div class="soc-kpi-top"><span>200 ALLOWED</span><span style="color:#10b981;">↗</span></div>
+      <div id="sgSocKpiAllowed" class="soc-kpi-val soc-kpi-green">0</div>
+    </div>
+    <div class="soc-kpi-card">
+      <div class="soc-kpi-top"><span>LOAD AVG</span><span style="color:#22d3ee;">⚡</span></div>
+      <div id="sgSocKpiLoad" class="soc-kpi-val soc-kpi-cyan">0.00</div>
+    </div>
+    <div class="soc-kpi-card">
+      <div class="soc-kpi-top"><span>ACTIVE LSPHP</span><span style="color:#38bdf8;">●</span></div>
+      <div id="sgSocKpiLsphp" class="soc-kpi-val soc-kpi-blue">0</div>
+    </div>
   </div>
 
   <div class="soc-body">
     <div class="soc-map-pane">
       <canvas id="sgSocCanvas"></canvas>
-      <div class="soc-map-hud">
-        <span class="soc-map-pill"><span style="color:#f87171;">●</span> 403 Engellenen Bot / Flood</span>
-        <span class="soc-map-pill"><span style="color:#34d399;">●</span> 200 Gerçek Trafik</span>
-        <span class="soc-map-pill"><span style="color:#F89C81;">◉</span> Hedef Sunucu (EU)</span>
+      <div class="soc-map-legend">
+        <span><i class="soc-leg-dot" style="background:#ff3b5c;box-shadow:0 0 6px #ff3b5c;"></i>Blocked Attack (403)</span>
+        <span><i class="soc-leg-dot" style="background:#10b981;box-shadow:0 0 6px #10b981;"></i>Allowed Traffic (200)</span>
+        <span><i class="soc-leg-dot" style="background:#34d399;box-shadow:0 0 8px #10b981;"></i>Protected Server</span>
+      </div>
+    </div>
+
+    <div class="soc-sidebar">
+      <div class="soc-side-card">
+        <div class="soc-side-hdr"><span>🌐</span> <span id="sgSocCcTitle">TOP ATTACKING COUNTRIES</span></div>
+        <div id="sgSocTopCountries" class="soc-side-list"></div>
+      </div>
+      <div class="soc-side-card">
+        <div class="soc-side-hdr"><span style="color:#ff4d6d;">▲</span> <span id="sgSocIpTitle">TOP ATTACKER IPS</span></div>
+        <div id="sgSocTopIps" class="soc-side-list"></div>
       </div>
     </div>
 
     <div class="soc-cli-pane">
-      <div class="soc-cli-header">
-        <span>root@cyberpanel-shield:~# tail -f /home/*/logs/*.access_log --shield-v4.2</span>
-        <span id="socStreamStatus" style="color:#F89C81;">CANLI AKIŞ (2.5s)</span>
-      </div>
-      <div class="soc-cli-log" id="socCliLog">
-        <div style="color:#64748b;">Canlı sunucu telemetrisi bağlanıyor...</div>
-      </div>
+      <div id="sgSocCliLog" class="soc-cli-log"></div>
+      <div class="soc-cli-prompt">root@cyberpanel-soc:~# tail -f /home/*/logs/*.access_log<span class="soc-cursor"></span></div>
     </div>
+  </div>
+
+  <div class="soc-ftr">
+    <span>CyberPanel Security Shield v4.2.1 — by Tayfun Taşkın</span>
+    <span id="sgSocFtrStatus">SOC STATUS: OPERATIONAL | ZERO IDLE CPU | 60 FPS CANVAS</span>
   </div>
 </div>
 
 <script>
 (function () {
-  let socOpen = false;
-  let socPaused = false;
-  let socTimer = null;
-  let socAnimId = null;
-  let socLastEvents = [];
-  let socArcs = [];
-  let socServerCoords = { lat: 50.11, lon: 8.68 };
-  let socDomainsPopulated = false;
+  // Real Natural Earth 110m simplified country polygons (280 polygons, zero-CDN, offscreen cached)
+  const WORLD_POLYS = [[61.2,35.7,63.0,35.4,65.7,37.7,69.2,37.2,70.8,38.5,71.8,36.7,73.3,37.5,75.2,37.1,71.8,36.5,71.3,36.1,71.6,35.2,70.9,34.0,69.9,34.0,70.3,33.4,69.3,32.5,69.3,31.9,66.9,31.3,66.3,29.9,64.1,29.3,60.9,29.8,61.8,30.7,60.5,33.0,61.2,35.7],[16.3,-5.9,17.5,-8.1,19.0,-8.0,20.1,-6.9,21.7,-7.3,22.2,-11.1,23.9,-10.9,24.0,-12.9,21.9,-12.9,21.9,-16.1,23.2,-17.5,21.4,-17.9,13.5,-17.0,11.7,-17.3,12.2,-14.4,13.7,-11.3,12.2,-6.3,16.3,-5.9],[12.4,-5.7,11.9,-5.0,12.6,-4.4,13.0,-4.8,12.4,-5.7],[20.6,41.9,21.0,40.6,20.2,39.6,19.4,40.3,19.3,42.2,19.7,42.7,20.6,41.9],[51.6,24.2,54.0,24.1,56.1,26.1,56.3,25.7,56.4,24.9,55.9,24.9,55.0,22.5,52.0,23.0,51.6,24.2],[-65.5,-55.2,-68.6,-54.9,-68.6,-52.6,-67.8,-53.9,-65.0,-54.7,-65.5,-55.2],[-65.0,-22.1,-64.4,-22.8,-64.0,-22.0,-62.8,-22.0,-60.8,-23.9,-57.8,-25.2,-58.6,-27.1,-55.7,-27.4,-54.1,-25.5,-53.6,-26.9,-57.6,-30.2,-58.5,-34.4,-57.2,-35.3,-56.8,-36.9,-57.7,-38.2,-59.2,-38.7,-62.3,-38.8,-62.1,-40.7,-62.7,-41.0,-65.1,-41.1,-65.0,-42.1,-63.8,-42.0,-63.5,-42.6,-65.2,-43.5,-65.6,-45.0,-67.3,-45.6,-67.6,-46.3,-65.6,-47.2,-66.0,-48.1,-69.1,-50.7,-68.1,-52.3,-71.9,-52.0,-72.3,-50.7,-73.3,-50.4,-73.4,-49.3,-72.3,-48.2,-71.2,-44.8,-72.1,-42.3,-71.4,-38.9,-70.8,-38.6,-71.1,-36.7,-69.8,-34.2,-70.5,-31.4,-69.7,-28.5,-68.3,-26.9,-68.4,-24.5,-67.3,-24.0,-66.3,-21.8,-65.0,-22.1],[43.6,41.1,45.6,40.8,46.5,38.8,43.7,40.3,43.6,41.1],[68.9,-48.6,70.6,-49.3,68.7,-49.8,68.9,-48.6],[145.4,-40.8,148.3,-40.9,147.9,-43.2,146.0,-43.5,144.7,-41.2,144.7,-40.7,145.4,-40.8],[143.6,-13.8,143.9,-14.5,144.6,-14.2,145.4,-15.0,146.4,-19.0,148.8,-20.4,149.7,-22.3,150.7,-22.4,150.9,-23.5,153.1,-26.1,153.6,-28.1,152.9,-31.6,150.3,-35.7,150.0,-37.4,146.3,-39.0,144.9,-38.4,145.0,-37.9,143.6,-38.8,140.6,-38.0,139.6,-36.1,138.1,-35.6,138.2,-34.4,136.8,-35.3,137.8,-32.9,136.0,-34.9,134.3,-32.6,131.3,-31.5,126.1,-32.2,124.2,-33.0,123.7,-33.9,119.9,-34.0,118.0,-35.1,115.0,-34.2,115.7,-33.3,115.7,-31.6,113.3,-26.1,113.8,-26.5,113.4,-25.6,114.2,-26.3,113.4,-24.4,114.1,-21.8,114.2,-22.5,116.7,-20.7,120.9,-19.7,123.0,-16.4,123.4,-17.3,123.9,-17.1,123.5,-16.6,125.7,-14.2,127.1,-13.8,128.4,-14.9,129.6,-15.0,129.4,-14.4,130.6,-12.5,132.6,-12.1,131.8,-11.3,132.4,-11.1,135.3,-12.2,136.5,-11.9,137.0,-12.4,136.0,-13.3,135.5,-15.0,140.2,-17.7,141.3,-16.4,141.7,-12.4,142.5,-10.7,143.6,-13.8],[17.0,48.1,16.0,46.7,14.6,46.4,9.5,47.1,9.9,47.6,12.9,47.5,12.9,48.3,13.6,48.9,16.5,48.8,17.0,48.1],[45.0,39.7,46.1,38.7,45.0,39.7],[47.4,41.2,48.6,41.8,50.4,40.3,49.6,40.2,48.9,38.3,48.0,38.8,48.1,39.6,46.5,38.8,45.0,41.2,46.5,41.1,46.4,41.9,47.4,41.2],[29.3,-4.5,29.0,-2.8,30.5,-2.4,30.8,-3.4,29.3,-4.5],[3.3,51.3,5.0,51.5,6.2,50.8,6.0,50.1,5.7,49.5,4.3,49.9,2.7,50.8,3.3,51.3],[2.7,6.3,1.9,6.1,1.7,9.1,0.8,10.5,1.4,11.5,2.8,12.2,3.8,10.7,2.7,8.5,2.7,6.3],[-2.8,9.6,-4.8,9.8,-5.4,10.4,-5.2,11.7,-4.0,13.5,-1.1,15.0,0.4,14.9,1.0,12.9,2.2,12.6,2.2,11.9,0.9,11.0,-2.9,11.0,-2.8,9.6],[92.7,22.0,92.4,20.7,91.4,22.8,90.5,22.8,90.3,21.8,89.0,22.1,88.7,24.2,88.1,24.5,88.9,25.2,88.2,25.8,88.6,26.4,89.8,26.0,89.9,25.3,92.4,25.0,91.2,23.5,91.7,23.0,92.1,23.6,92.7,22.0],[22.7,44.2,22.9,43.8,27.2,44.2,28.6,43.7,27.7,42.6,28.0,42.0,26.1,41.8,26.1,41.3,23.0,41.3,22.4,42.3,23.0,43.2,22.7,44.2],[-77.5,23.8,-78.4,24.6,-78.2,25.2,-77.5,23.8],[-77.8,26.6,-79.0,26.8,-77.8,26.6],[-77,26.6,-77.2,25.9,-77.8,27.0,-77,26.6],[19.0,44.9,19.6,44.0,18.6,42.6,15.8,44.8,16.0,45.2,19.0,44.9],[23.5,53.9,25.5,54.3,26.5,55.6,28.2,56.2,30.9,55.6,30.8,54.8,32.7,53.4,31.3,53.1,31.8,52.1,30.9,52.0,30.6,51.3,25.3,51.9,23.5,51.6,23.5,53.9],[-89.1,17.8,-88.1,18.3,-88.9,15.9,-89.1,17.8],[-62.8,-22.0,-64.0,-22.0,-64.4,-22.8,-66.3,-21.8,-67.8,-22.9,-68.8,-20.4,-68.4,-19.4,-69.6,-17.6,-69.0,-16.5,-69.3,-15.0,-68.7,-12.6,-69.5,-11.0,-68.3,-11.0,-65.3,-9.8,-65.4,-11.6,-60.5,-13.8,-60.2,-16.3,-58.2,-16.3,-58.3,-17.3,-57.5,-18.2,-57.9,-20.0,-59.1,-19.4,-61.8,-19.6,-62.8,-22.0],[-57.6,-30.2,-53.6,-26.9,-53.6,-26.1,-54.6,-25.7,-54.3,-24.0,-55.4,-24.0,-55.8,-22.4,-57.9,-22.1,-58.2,-20.2,-57.5,-18.2,-58.3,-17.3,-58.2,-16.3,-60.2,-16.3,-60.5,-13.8,-65.4,-11.6,-65.3,-9.8,-68.3,-11.0,-70.5,-11.0,-70.5,-9.5,-72.2,-10.1,-73.2,-9.5,-74.0,-7.5,-73.1,-6.6,-72.9,-5.3,-69.9,-4.3,-69.4,-1.1,-70.0,0.5,-69.2,1.0,-69.8,1.1,-69.8,1.7,-67.5,2.0,-67.1,1.1,-65.5,0.8,-63.4,2.2,-64.3,2.5,-64.8,4.1,-63.1,3.8,-60.2,5.2,-59.5,4.0,-60.0,2.8,-59.0,1.3,-56.0,1.8,-56.0,2.5,-52.9,2.1,-51.3,4.2,-50.5,1.9,-50.0,1.7,-50.4,-0.1,-48.6,-0.2,-48.6,-1.2,-47.8,-0.6,-44.9,-1.6,-44.6,-2.7,-40.0,-2.9,-37.2,-4.8,-35.6,-5.1,-34.7,-7.3,-35.1,-9.0,-38.7,-13.1,-39.3,-17.9,-40.9,-21.9,-42.0,-23.0,-44.6,-23.4,-47.6,-24.9,-48.5,-25.9,-48.9,-28.7,-53.4,-33.8,-53.2,-32.7,-53.8,-32.0,-57.6,-30.2],[114.2,4.5,115.5,5.4,115.3,4.3,114.7,4.0,114.2,4.5],[91.7,27.8,92.0,26.8,88.8,27.1,90.0,28.3,91.7,27.8],[25.6,-18.5,27.7,-20.5,28.0,-21.5,29.4,-22.1,27.1,-23.6,25.7,-25.5,23.3,-25.3,20.9,-26.8,19.9,-24.8,19.9,-21.8,20.9,-21.8,20.9,-18.3,23.2,-17.9,23.6,-18.3,25.1,-17.7,25.6,-18.5],[15.3,7.4,18.0,7.9,18.8,9.0,21.0,9.5,22.9,11.1,23.6,10.1,23.5,9.0,27.4,5.2,24.4,5.1,22.8,4.7,22.4,4.0,19.5,5.0,18.5,3.5,17.1,3.7,16.0,2.3,14.5,4.7,15.3,7.4],[-63.7,46.6,-62.0,46.4,-62.9,46.0,-64.4,46.7,-64.0,47.0,-63.7,46.6],[-61.8,49.1,-64.5,49.9,-61.8,49.1],[-123.5,48.5,-125.7,48.8,-128.1,50.0,-128.4,50.8,-125.8,50.3,-123.5,48.5],[-56.1,50.7,-56.8,49.8,-56.1,50.2,-55.5,49.9,-55.8,49.6,-53.5,49.2,-53.8,48.5,-53.1,48.7,-52.6,47.5,-53.1,46.7,-54.2,46.8,-54.2,47.8,-55.4,46.9,-56.0,46.9,-55.3,47.4,-56.3,47.6,-59.3,47.6,-58.8,48.3,-59.2,48.5,-57.4,50.7,-55.4,51.6,-56.1,50.7],[-132.7,54.0,-131.7,54.1,-132.0,53.0,-131.2,52.2,-133.1,53.4,-133.2,54.2,-132.7,54.0],[-79.3,62.2,-79.7,61.6,-80.4,62.0,-79.3,62.2],[-81.9,62.7,-83.1,62.2,-84.0,62.5,-81.9,62.7],[-85.2,65.7,-80.1,63.7,-81.0,63.4,-83.1,64.1,-85.5,63.1,-85.9,63.6,-87.2,63.5,-86.4,64.0,-85.9,65.7,-85.2,65.7],[-75.9,67.1,-77.0,67.1,-77.2,67.6,-76.8,68.1,-75.1,68.0,-75.9,67.1],[-95.6,69.1,-96.3,68.8,-99.8,69.4,-98.2,70.1,-95.6,69.1],[-90.5,69.5,-90.6,68.5,-89.2,69.3,-88.0,68.6,-88.3,67.9,-87.4,67.2,-85.6,68.8,-85.5,69.9,-82.6,69.7,-81.3,69.2,-82.0,68.1,-81.3,67.6,-83.3,66.4,-85.8,66.6,-87.3,64.8,-89.9,64.0,-90.8,63.0,-93.2,62.0,-94.2,60.9,-94.7,58.9,-93.2,58.8,-92.3,57.1,-90.9,57.3,-85.0,55.3,-82.3,55.1,-82.1,53.3,-79.9,51.2,-78.6,52.6,-79.8,54.7,-78.2,55.1,-76.5,56.5,-77.3,58.1,-78.5,58.8,-77.3,59.9,-78.1,62.3,-73.8,62.4,-71.4,61.1,-69.6,61.1,-69.3,59.0,-67.6,58.2,-64.6,60.3,-61.4,57.0,-61.8,56.3,-57.3,54.6,-56.9,53.8,-55.8,53.3,-55.7,52.1,-60.0,50.2,-66.4,50.2,-71.1,46.8,-68.7,48.3,-65.1,49.2,-64.2,48.7,-65.1,48.1,-64.5,46.2,-61.5,45.9,-60.5,47.0,-59.8,45.9,-65.4,43.5,-66.1,43.6,-66.2,44.5,-64.4,45.3,-67.1,45.1,-67.8,45.7,-67.8,47.1,-69.2,47.4,-71.5,45.0,-74.9,45.0,-76.8,43.6,-78.7,43.6,-79.2,43.5,-78.9,42.9,-82.7,41.7,-83.1,42.1,-82.1,43.6,-82.6,45.3,-88.4,48.3,-91.6,48.1,-94.3,48.7,-94.8,49.4,-95.2,49,-123.0,49.0,-127.4,50.8,-127.9,52.3,-129.1,52.8,-129.3,53.6,-130.5,54.3,-130.0,55.9,-131.7,56.6,-135.5,59.8,-137.5,58.9,-139.0,60,-141.0,60.3,-141.0,69.7,-136.5,68.9,-129.8,70.2,-129.1,69.8,-128.1,70.5,-125.8,69.5,-124.4,70.2,-124.3,69.4,-121.5,69.8,-115.2,68.9,-113.9,68.4,-115.3,67.9,-113.5,67.7,-109.9,68.0,-108.9,67.4,-107.8,67.9,-108.8,68.3,-108.2,68.7,-106.2,68.8,-101.5,67.6,-98.4,67.8,-98.6,68.4,-97.7,68.6,-96.1,68.2,-96.1,67.3,-95.5,68.1,-94.7,68.1,-94.2,69.1,-96.5,70.1,-96.4,71.2,-95.2,71.9,-92.9,71.3,-91.5,70.2,-92.4,69.7,-90.5,69.5],[-114.2,73.1,-114.7,72.7,-112.4,73.0,-111.1,72.5,-109.9,73.0,-108.2,71.7,-107.7,72.1,-108.4,73.1,-106.5,73.1,-105.4,72.7,-104.5,71.0,-101.0,70.0,-101.1,69.6,-102.7,69.5,-102.1,69.1,-102.4,68.8,-106.0,69.2,-113.3,68.5,-117.3,70.0,-112.4,70.4,-117.9,70.5,-118.4,70.9,-116.1,71.3,-119.4,71.6,-117.9,72.7,-114.2,73.1],[-104.5,73.4,-105.4,72.8,-106.9,73.5,-104.5,73.4],[-76.3,73.1,-79.5,72.7,-80.9,73.3,-78.1,73.7,-76.3,73.1],[-86.6,73.2,-85.8,72.5,-84.9,73.3,-82.3,73.8,-80.6,72.7,-80.7,72.1,-77.8,72.7,-74.1,71.3,-72.2,71.6,-68.8,70.5,-67.0,69.2,-68.8,68.7,-61.9,66.9,-63.9,65.0,-66.7,66.4,-68.0,66.3,-68.1,65.7,-65.3,64.4,-64.7,63.4,-65.0,62.7,-68.8,63.7,-66.2,61.9,-71.0,62.9,-74.8,64.7,-77.7,64.2,-78.6,64.6,-77.9,65.3,-74.0,65.5,-74.3,65.8,-72.7,67.3,-72.9,67.7,-76.9,68.9,-76.2,69.1,-79.0,70.2,-84.9,70.0,-88.7,70.4,-89.5,70.8,-88.5,71.2,-89.9,71.2,-90.2,72.2,-89.4,73.1,-85.8,73.8,-86.6,73.2],[-100.4,73.8,-97.4,73.8,-97.1,73.5,-98.1,73.0,-96.5,72.6,-96.7,71.7,-99.3,71.4,-102.5,72.5,-100.4,72.7,-101.5,73.4,-100.4,73.8],[-93.2,72.8,-94.3,72.0,-95.4,72.1,-96.0,73.4,-94.5,74.1,-90.5,73.9,-93.2,72.8],[-120.5,71.4,-123.1,70.9,-125.9,71.9,-123.9,73.7,-124.9,74.3,-117.6,74.2,-115.5,73.5,-119.2,72.5,-120.5,71.4],[-93.6,75.0,-96.8,74.9,-94.9,75.6,-93.6,75.0],[-98.5,76.7,-97.7,76.3,-98.2,75,-102.5,75.6,-102.6,76.3,-98.5,76.7],[-108.2,76.2,-105.9,76.0,-105.7,75.5,-112.2,74.4,-113.9,74.7,-111.8,75.2,-117.7,75.2,-115.4,76.5,-109.1,75.5,-110.5,76.4,-109.6,76.8,-108.2,76.2],[-94.7,77.1,-91.6,76.8,-89.2,75.6,-81.1,75.7,-79.8,74.9,-81.9,74.4,-89.8,74.5,-92.4,74.8,-92.9,75.9,-93.9,76.3,-97.1,76.8,-94.7,77.1],[-116.2,77.6,-117.1,76.5,-122.9,76.1,-119.1,77.5,-116.2,77.6],[-93.8,77.5,-96.4,77.8,-93.8,77.5],[-110.2,77.7,-113.5,77.7,-109.9,78.0,-110.2,77.7],[-109.7,78.6,-112.5,78.4,-109.7,78.6],[-95.8,78.1,-98.1,78.1,-98.6,78.9,-95.6,78.4,-95.8,78.1],[-100.1,78.3,-99.7,77.9,-105.2,78.4,-104.2,78.7,-105.5,79.3,-100.1,78.3],[-87.0,79.7,-85.8,79.3,-90.8,78.2,-92.9,78.3,-94.0,78.8,-93.1,79.4,-95.0,79.4,-96.7,80.2,-94.3,81.0,-94.7,81.2,-92.4,81.3,-87.8,80.3,-87.0,79.7],[-68.5,83.1,-61.9,82.6,-67.7,81.5,-65.5,81.5,-71.2,79.8,-76.9,79.3,-75.5,79.2,-76.2,79.0,-75.4,78.5,-79.8,77.2,-77.9,76.8,-80.6,76.2,-89.5,76.5,-89.6,77.0,-87.8,77.2,-88.3,77.9,-85.0,77.5,-88.0,78.4,-85.1,79.3,-86.9,80.3,-81.8,80.5,-87.6,80.5,-91.6,81.9,-85.5,82.7,-83.2,82.3,-79.3,83.1,-68.5,83.1],[9.6,47.5,10.4,46.5,7.3,45.8,6.0,46.3,6.7,47.5,9.6,47.5],[-68.6,-52.6,-68.6,-54.9,-67.0,-54.9,-68.1,-55.6,-71.0,-55.1,-74.7,-52.8,-71.1,-54.1,-70.3,-52.9,-68.6,-52.6],[-68.2,-21.5,-67.8,-22.9,-67.0,-23.0,-67.3,-24.0,-68.4,-24.5,-68.3,-26.9,-69.7,-28.5,-70.5,-31.4,-69.8,-34.2,-71.1,-36.7,-70.8,-38.6,-71.4,-38.9,-72.1,-42.3,-71.2,-44.8,-72.3,-48.2,-73.4,-49.3,-73.3,-50.4,-72.3,-50.7,-71.9,-52.0,-68.6,-52.3,-70.8,-52.9,-71.4,-53.9,-74.9,-52.3,-75.6,-48.7,-74.1,-46.9,-75.6,-46.6,-74.7,-45.8,-74.4,-44.1,-73.2,-44.5,-72.7,-42.4,-73.4,-42.1,-73.7,-43.4,-74.3,-43.2,-73.2,-39.3,-73.6,-37.2,-71.4,-32.4,-71.5,-28.9,-70.1,-21.4,-70.4,-18.3,-69.6,-17.6,-68.4,-19.4,-68.8,-20.4,-68.2,-21.5],[110.3,18.7,109.5,18.2,108.7,18.5,108.6,19.4,110.8,20.1,110.3,18.7],[127.7,49.8,129.4,49.4,131.0,47.8,135.0,48.5,133.1,45.1,131.0,45.0,131.1,42.9,130.6,42.4,130.0,43.0,128.1,42.0,128.2,41.5,126.9,41.8,124.3,39.9,121.1,38.9,122.2,40.4,121.6,40.9,117.5,38.7,119.7,37.2,120.8,37.9,122.4,37.5,122.5,36.9,121.1,36.7,119.2,34.9,120.2,34.4,121.9,31.7,121.9,30.9,121.3,30.7,122.1,29.8,121.7,28.2,118.7,24.5,115.9,22.8,110.8,21.4,110.4,20.3,109.9,20.3,109.9,21.4,107.0,21.8,106.7,22.8,105.3,23.4,101.7,22.3,101.8,21.2,101.2,21.8,100.4,21.6,99.2,22.1,99.5,22.9,98.7,24.1,97.6,23.9,97.7,25.1,98.7,25.9,98.7,27.5,97.9,28.3,96.2,28.4,96.6,28.8,96.1,29.5,94.6,29.3,92.5,27.9,90.0,28.3,88.8,27.3,88.7,28.1,85.8,28.2,79.7,30.9,78.7,31.5,78.5,32.6,79.2,32.5,78.9,34.3,77.8,35.5,76.2,35.9,73.7,39.4,74.8,40.4,76.5,40.4,76.9,41.1,80.1,42.1,80.2,42.9,80.9,43.2,80.0,44.9,82.5,45.5,83.2,47.3,85.2,47.0,85.8,48.5,87.8,49.3,88.0,48.6,91.0,46.9,90.9,45.3,95.3,44.2,96.3,42.7,100.8,42.7,105.0,41.6,110.4,42.9,111.8,43.7,111.3,44.5,111.9,45.1,113.5,44.8,117.4,46.7,119.7,46.7,118.1,48.1,115.7,47.7,115.5,48.1,116.7,49.9,117.9,49.5,119.3,50.1,120.7,52.0,120.2,52.8,121.0,53.3,123.6,53.5,125.9,52.8,127.7,49.8],[-2.9,5.0,-4.6,5.2,-7.7,4.4,-7.6,5.7,-8.6,6.5,-7.8,8.6,-8.2,10.1,-6.2,10.5,-4.3,9.6,-2.8,9.6,-2.6,8.2,-3.2,6.3,-2.9,5.0],[13.1,2.3,9.6,2.3,9.8,3.1,8.5,4.8,9.2,6.4,10.1,7.0,11.7,7.0,14.4,11.6,14.5,12.9,15.5,10.0,14.2,10.0,14.0,9.5,15.4,7.7,14.5,6.2,14.5,4.7,15.9,3.0,15.9,1.7,13.1,2.3],[30.8,3.5,31.2,2.2,29.9,0.6,29.0,-2.8,29.4,-5.9,30.7,-8.3,29.0,-8.4,28.4,-9.2,28.4,-11.8,29.6,-12.2,29.7,-13.3,28.9,-13.2,27.2,-11.6,22.2,-11.1,21.7,-7.3,20.1,-6.9,19.0,-8.0,17.5,-8.1,16.3,-5.9,12.3,-6.1,12.6,-5.0,13.6,-4.5,14.6,-5.0,16.0,-3.5,16.4,-1.7,17.6,-0.4,18.5,4.2,19.5,5.0,22.4,4.0,22.8,4.7,24.4,5.1,27.4,5.2,28.0,4.4,29.7,4.6,30.8,3.5],[13.0,-4.8,12.6,-4.4,11.9,-5.0,11.1,-4.0,11.9,-3.4,11.5,-2.8,12.6,-1.9,14.0,-2.5,14.3,-2.0,13.8,0.0,14.3,1.2,13.3,1.3,13.1,2.3,15.9,1.7,17.1,3.7,18.5,3.5,17.6,-0.4,16.4,-1.7,16.0,-3.5,14.6,-5.0,14.1,-4.5,13.0,-4.8],[-75.4,-0.2,-77.4,0.4,-79.0,1.7,-77.1,3.8,-77.8,7.7,-77.2,7.9,-77.4,8.7,-75.7,9.4,-74.9,11.1,-73.4,11.2,-71.4,12.4,-73.3,9.2,-72.8,9.1,-72.0,7.0,-70.1,7.0,-69.4,6.1,-67.3,6.1,-67.8,4.5,-67.3,3.3,-67.8,2.8,-66.9,1.3,-67.5,2.0,-69.8,1.7,-69.8,1.1,-69.2,1.0,-70.0,0.5,-69.4,-1.1,-69.9,-4.3,-70.7,-3.7,-70.0,-2.7,-73.1,-2.3,-75.4,-0.2],[-83.0,8.2,-85.0,10.1,-85.1,9.6,-85.7,9.9,-85.9,10.9,-83.7,10.9,-82.5,9.6,-83.0,8.2],[-82.3,23.2,-78.3,22.5,-74.2,20.3,-77.8,19.9,-77.1,20.4,-78.7,21.6,-82.2,22.4,-81.8,22.6,-85.0,21.9,-82.3,23.2],[32.7,35.1,34.6,35.7,34.0,35.1,32.7,35.1],[34.0,35.1,33.0,34.6,32.3,35.1,34.0,35.1],[17.0,48.6,15.3,49.0,14.3,48.6,12.2,50.3,15.0,51.1,18.9,49.5,17.0,48.6],[9.9,55.0,10.9,54.0,12.5,54.5,14.4,53.2,15.0,51.1,12.2,50.3,13.6,48.9,12.9,48.3,12.9,47.5,7.5,47.6,8.1,49.0,6.2,49.5,6.0,51.9,6.8,52.2,6.9,53.5,8.8,54.0,8.5,55.0,9.9,55.0],[43.1,12.7,42.8,10.9,41.8,11.1,42.4,12.5,43.1,12.7],[12.7,55.6,12.1,54.8,10.9,55.8,12.4,56.1,12.7,55.6],[10.9,56.5,9.6,55.5,9.9,55.0,8.5,55.0,8.1,55.5,8.5,57.1,10.6,57.7,10.2,56.9,10.9,56.5],[-71.7,19.7,-70.0,19.6,-68.3,18.6,-70.7,18.4,-71.4,17.6,-71.9,18.6,-71.7,19.7],[12.0,23.5,5.7,19.6,3.2,19.1,3.1,19.7,-8.7,27.4,-8.7,28.8,-5.2,30.0,-3.7,30.9,-3.6,31.6,-1.3,32.3,-2.2,35.2,-1.2,35.7,1.5,36.6,8.4,36.9,8.1,34.7,7.5,34.1,7.6,33.3,9.1,32.1,9.8,29.4,9.3,26.1,10.3,24.4,10.8,24.6,12.0,23.5],[-80.3,-3.4,-79.8,-2.7,-81.0,-2.2,-80.9,-1.1,-80.1,0.8,-78.9,1.4,-75.4,-0.2,-75.5,-1.6,-77.8,-3.0,-79.2,-5.0,-80.4,-4.4,-80.3,-3.4],[34.9,29.5,33.9,27.6,32.3,29.8,35.7,23.9,35.5,23.1,36.9,22,25,22,24.7,30.0,25.2,31.6,28.9,30.9,31.0,31.6,32.0,30.9,34.3,31.2,34.9,29.5],[42.4,12.5,40.0,14.5,37.9,15.0,37.6,14.2,36.4,14.4,36.9,17.0,38.4,18.0,39.3,15.9,43.1,12.7,42.4,12.5],[-9.0,41.9,-9.4,43.0,-8.0,43.7,-1.9,43.4,0.3,42.6,3.0,42.5,3.0,41.9,0.8,41.0,-0.7,37.6,-2.1,36.7,-4.4,36.7,-5.4,35.9,-7.5,37.4,-7.0,38.1,-7.5,39.6,-6.4,41.4,-6.7,41.9,-8.0,41.8,-8.3,42.3,-9.0,41.9],[24.3,57.8,24.4,58.4,23.4,58.6,23.3,59.2,28.1,59.3,27.4,58.7,27.7,57.8,27.3,57.5,24.3,57.8],[37.9,15.0,40.0,14.5,41.6,13.5,42.4,12.5,41.8,11.1,42.8,10.9,43.7,9.2,47.8,8.0,45.0,5.0,43.7,5.0,41.9,3.9,40.8,4.3,39.6,3.4,38.1,3.6,36.2,4.4,34.7,6.6,33.0,7.8,33.8,8.4,34.3,10.6,35.9,12.6,36.4,14.4,37.6,14.2,37.9,15.0],[28.6,69.1,28.4,68.4,30.0,67.7,29.1,66.9,30.2,65.8,29.5,64.9,30.4,64.2,30.0,63.6,31.5,62.9,31.1,62.4,28.1,60.5,22.9,59.8,21.3,60.7,21.1,62.6,21.5,63.2,25.4,65.1,23.6,66.4,23.5,67.9,20.6,69.1,24.7,68.6,26.2,69.8,27.7,70.2,29.0,69.8,28.6,69.1],[178.4,-17.3,178.6,-18.2,177.4,-18.2,177.7,-17.4,178.4,-17.3],[179.4,-16.8,178.6,-16.6,180,-16.1,179.4,-16.8],[-179.9,-16.5,-179.8,-16.0,-179.9,-16.5],[-61.2,-51.9,-58.5,-51.1,-57.8,-51.5,-59.4,-52.2,-61.2,-51.9],[9.6,42.2,9.2,41.4,8.5,42.3,9.4,43.0,9.6,42.2],[3.6,50.4,8.1,49.0,7.5,47.6,6.0,46.7,6.8,46.0,7.4,43.7,6.5,43.1,3.1,43.1,3.0,42.5,1.8,42.3,-1.5,43.0,-1.9,43.4,-1.2,46.0,-3.0,47.6,-4.5,48.0,-4.6,48.7,-1.6,48.6,-1.9,49.8,-1.0,49.3,2.5,51.1,3.6,50.4],[11.1,-4.0,8.8,-0.8,9.5,1.0,11.3,1.1,11.3,2.3,13.0,2.3,13.3,1.3,14.3,1.2,13.8,0.0,14.3,-2.0,14.0,-2.5,12.6,-1.9,11.5,-2.8,11.9,-3.4,11.1,-4.0],[-5.7,54.6,-6.2,53.9,-7.6,54.1,-7.6,55.1,-5.7,54.6],[-3.0,58.6,-4.1,57.6,-2.0,57.7,-3.1,56.0,-2.1,55.9,0.5,52.9,1.7,52.7,1.1,51.8,1.4,51.3,-5.2,50.0,-5.8,50.2,-3.4,51.4,-5.3,52.0,-4.2,52.3,-4.6,53.5,-3.1,53.4,-2.9,54.0,-4.8,54.8,-5.0,55.8,-5.6,55.3,-6.1,56.8,-5.0,58.6,-3.0,58.6],[41.6,41.5,41.5,42.6,40.1,43.6,45.5,42.5,46.6,41.2,41.6,41.5],[1.1,5.9,-2.0,4.7,-2.9,5.0,-2.9,11.0,0.0,11.0,1.1,5.9],[-8.4,7.7,-9.2,7.3,-9.8,8.5,-10.5,8.3,-11.1,10.0,-12.4,9.8,-13.2,8.9,-15.1,11.0,-13.7,11.8,-13.7,12.6,-10.2,11.8,-9.1,12.3,-8.0,10.2,-7.8,8.6,-8.4,7.7],[-16.8,13.2,-15.4,13.9,-13.8,13.5,-16.8,13.2],[-15.1,11.0,-16.7,12.4,-13.7,12.6,-13.7,11.8,-15.1,11.0],[9.5,1.0,9.6,2.3,11.3,2.3,11.3,1.1,9.5,1.0],[23.7,35.7,26.3,35.3,24.7,34.9,23.5,35.3,23.7,35.7],[26.6,41.6,26.1,40.8,23.7,40.7,24.4,40.1,23.9,40.0,22.8,40.5,23.4,39.2,23.0,39.0,24.0,37.7,23.1,37.9,23.2,36.4,21.7,36.8,20.2,39.6,21.0,40.8,26.6,41.6],[-46.8,82.6,-38.6,83.5,-27.1,83.5,-20.8,82.7,-31.9,82.2,-22.1,81.7,-23.2,81.2,-15.8,81.9,-12.2,81.3,-20.0,80.2,-17.7,80.1,-19.7,78.8,-19.7,77.6,-18.5,77.0,-21.7,76.6,-19.8,76.1,-19.6,75.2,-20.7,75.2,-19.4,74.3,-21.6,74.2,-20.4,73.8,-20.8,73.5,-23.6,73.3,-22.3,72.2,-24.8,72.3,-22.1,71.5,-21.8,70.7,-23.5,70.5,-25.5,71.4,-25.2,70.8,-26.4,70.2,-22.3,70.1,-27.7,68.5,-31.8,68.1,-34.2,66.7,-39.8,65.5,-41.2,63.5,-42.8,62.7,-42.4,61.9,-43.4,60.1,-48.3,60.9,-51.6,63.6,-54.0,67.2,-53.0,68.4,-51.5,68.7,-50.9,69.9,-53.5,69.3,-54.7,69.6,-54.4,70.8,-51.4,70.6,-55.8,71.7,-54.7,72.6,-58.6,75.5,-61.3,76.1,-68.5,76.1,-71.4,77.0,-66.8,77.4,-73.3,78.0,-65.7,79.4,-65.3,79.8,-68.0,80.1,-62.2,81.3,-62.7,81.8,-53.0,81.9,-50.4,82.4,-44.5,81.7,-46.9,82.2,-46.8,82.6],[-90.1,13.7,-91.7,14.1,-92.2,15.3,-91.7,16.1,-90.5,16.1,-91.5,17.3,-91.0,17.8,-89.1,17.8,-89.2,15.9,-88.2,15.7,-90.1,13.7],[-52.6,2.5,-54.5,2.3,-54.0,5.8,-51.8,4.6,-52.6,2.5],[-59.8,8.4,-57.1,6.0,-58.0,4.1,-56.5,1.9,-58.5,1.3,-59.6,1.8,-60.0,5.0,-61.4,6.0,-59.8,8.4],[-87.3,13.0,-87.9,13.9,-89.4,14.4,-88.2,15.7,-85.0,16.0,-83.1,15.0,-84.9,14.8,-87.3,13.0],[18.8,45.9,19.4,45.2,19.0,44.9,16.0,45.2,15.8,44.8,18.5,42.5,16.0,43.5,14.9,45.1,13.7,45.1,15.3,45.5,16.6,46.5,18.8,45.9],[-73.2,19.9,-71.7,19.7,-71.7,18.0,-74.5,18.3,-72.3,18.7,-73.2,19.9],[16.2,46.9,17.0,48.1,17.9,47.8,20.8,48.6,22.7,47.9,21.0,46.3,18.5,45.8,16.2,46.9],[120.7,-10.2,119.0,-9.6,119.9,-9.4,120.7,-10.2],[124.4,-10.1,123.5,-10.2,125.0,-8.9,124.4,-10.1],[117.9,-8.1,119.1,-8.7,116.7,-9.0,117.9,-8.1],[122.9,-8.1,122.8,-8.6,119.9,-8.8,122.9,-8.1],[108.6,-6.8,110.8,-6.5,115.7,-8.4,114.6,-8.8,105.4,-6.9,106.1,-5.9,108.6,-6.8],[134.7,-6.2,134.2,-6.9,134.5,-5.4,134.7,-6.2],[127.2,-3.5,126.9,-3.8,126.0,-3.2,127.2,-3.5],[130.5,-3.1,130.8,-3.9,127.9,-3.4,128.1,-2.8,130.5,-3.1],[134.1,-1.2,134.4,-2.8,135.5,-3.4,137.4,-1.7,141.0,-2.6,141.0,-9.1,140.1,-8.3,137.6,-8.4,138.7,-7.3,137.9,-5.4,133.7,-3.5,133.0,-4.1,132.0,-2.8,133.7,-2.2,132.2,-2.2,130.5,-0.9,132.4,-0.4,134.1,-1.2],[125.2,1.4,123.7,0.2,120.2,0.2,120.0,-0.5,120.9,-1.4,123.3,-0.6,121.5,-1.9,123.2,-5.3,122.2,-5.3,122.7,-4.5,121.5,-4.6,121.0,-2.6,120.3,-2.9,120.4,-5.5,119.4,-5.4,119.5,-3.5,118.8,-2.8,120.0,0.6,120.9,1.3,122.9,0.9,125.2,1.4],[128.7,1.1,128.1,-0.9,127.4,1.0,127.9,2.2,128.7,1.1],[117.9,1.8,119.0,0.9,117.8,0.8,117.5,-0.8,116.6,-1.5,116.1,-4.0,110.2,-2.9,110.1,-1.6,109.1,-0.5,109.1,1.3,109.7,2.0,110.5,0.8,114.6,1.4,115.9,4.3,117.9,4.1,117.3,3.2,117.9,1.8],[105.8,-5.9,104.7,-5.9,102.6,-4.2,98.6,1.8,95.3,5.5,97.5,5.2,100.6,2.1,101.7,2.1,103.8,0.1,103.4,-0.7,106.1,-3.1,105.8,-5.9],[77.8,35.5,78.9,34.3,78.7,31.5,81.1,30.2,80.1,28.8,83.3,27.4,88.1,26.4,88.1,27.9,88.7,28.1,88.8,27.1,89.7,26.7,92.0,26.8,91.7,27.8,94.6,29.3,96.1,29.5,96.6,28.8,96.2,28.4,97.4,27.9,97.1,27.1,95.1,26.6,94.1,23.9,93.3,24.1,93.2,22.3,92.7,22.0,92.1,23.6,91.7,23.0,91.2,23.5,92.4,25.0,89.9,25.3,89.8,26.0,88.6,26.4,88.2,25.8,88.9,25.2,88.1,24.5,88.7,24.2,88.9,21.7,87.0,21.5,86.5,20.2,85.1,19.5,82.2,16.6,80.3,15.9,79.9,10.4,77.5,8.0,76.6,8.9,73.5,16.0,72.6,21.4,70.5,20.9,68.2,23.7,68.8,24.4,71.0,24.4,69.5,26.9,70.6,28.0,71.8,27.9,75.3,32.3,73.7,34.3,76.9,34.7,77.8,35.5],[-6.2,53.9,-6.0,53.2,-6.8,52.3,-10.0,51.8,-9.2,52.9,-9.7,53.9,-7.6,55.1,-7.6,54.1,-6.2,53.9],[53.9,37.2,56.6,38.1,61.1,36.5,60.5,33.0,61.8,30.7,60.9,29.8,62.7,28.3,63.3,26.8,61.9,26.2,61.5,25.1,57.4,25.7,56.5,27.1,54.7,26.5,53.5,26.8,51.5,27.9,50.1,30.1,48.6,29.9,47.3,32.5,45.4,34.0,46.1,35.7,44.2,38.0,44.1,39.4,44.8,39.7,46.1,38.7,48.1,39.6,48.0,38.8,49.2,37.6,50.8,36.9,53.9,37.2],[45.4,36.0,46.2,35.1,45.4,34.0,47.3,32.5,48.6,29.9,47.3,30.1,46.6,29.1,44.7,29.2,41.9,31.2,39.2,32.2,38.8,33.4,41.0,34.4,41.3,36.4,42.3,37.2,44.8,37.2,45.4,36.0],[-14.5,66.5,-14.7,65.8,-13.6,65.1,-18.7,63.5,-22.8,64.0,-21.8,64.4,-24.0,64.9,-22.2,65.4,-24.3,65.6,-23.7,66.3,-22.1,66.4,-20.6,65.7,-14.5,66.5],[35.7,32.7,35.0,31.9,35.4,31.1,34.9,29.5,34.3,31.2,35.1,33.1,35.8,33.3,35.7,32.7],[15.5,38.2,15.1,36.6,12.4,37.6,12.6,38.1,15.5,38.2],[9.2,41.2,9.8,40.5,9.7,39.2,8.8,38.9,8.2,41.0,9.2,41.2],[12.4,46.8,13.8,46.5,13.9,45.6,12.3,45.4,12.6,44.1,18.5,40.2,18.3,39.8,16.9,40.4,16.4,39.8,17.2,39.4,17.1,38.9,16.1,38.0,15.7,37.9,16.1,39.0,15.4,40.0,11.2,42.4,10.2,43.9,8.9,44.4,7.4,43.7,7.0,44.3,6.8,46.0,9.0,46.0,10.4,46.9,12.4,46.8],[-77.6,18.5,-76.2,17.9,-78.3,18.2,-77.6,18.5],[35.5,32.4,36.8,32.3,38.8,33.4,39.2,32.2,37.0,31.5,38.0,30.5,36.1,29.2,34.9,29.5,35.5,32.4],[134.6,34.1,134.2,33.2,132.4,33.0,132.9,34.1,134.6,34.1],[141.0,37.1,140.3,35.1,137.2,34.6,135.8,33.5,135.1,34.6,131.0,33.9,132.0,33.1,131.3,31.5,130.7,31.0,130.2,31.4,130.4,32.3,129.4,33.3,132.6,35.4,135.7,35.5,136.7,37.3,137.4,36.8,139.4,38.2,140.1,39.4,139.9,40.6,141.4,41.4,141.9,39.2,141.0,38.2,141.0,37.1],[143.9,44.2,145.3,44.4,145.5,43.3,144.1,43.0,143.2,42.0,141.6,42.7,141.1,41.6,140.0,41.6,139.8,42.6,140.3,43.3,141.4,43.4,142.0,45.6,143.9,44.2],[71.0,42.3,68.3,40.7,66.7,41.2,66.0,42.0,66.1,43.0,64.9,43.7,62.0,43.5,58.5,45.6,55.9,45.0,56.0,41.3,54.1,42.3,52.5,41.8,52.5,42.8,51.3,43.1,50.3,44.6,51.3,44.5,51.3,45.2,53.0,45.3,53.0,46.9,51.2,47.0,49.1,46.4,48.1,47.7,46.5,48.4,47.5,50.5,48.6,49.9,48.7,50.6,50.8,51.7,55.7,50.6,56.8,51.0,61.3,50.8,61.6,51.3,60.0,52.0,61.7,53.0,61.0,53.7,61.4,54.0,69.1,55.4,70.9,55.2,71.2,54.1,73.5,54.0,73.4,53.5,76.9,54.5,76.5,54.2,80.0,50.9,80.6,51.4,81.9,50.8,83.4,51.1,87.4,49.2,85.8,48.5,85.2,47.0,83.2,47.3,82.5,45.5,80.0,44.9,80.9,43.2,80.2,42.9,80.3,42.3,74.2,43.3,73.5,42.5,71.8,42.8,71.0,42.3],[41.0,-0.9,41.6,-1.7,40.3,-2.6,39.2,-4.7,37.7,-3.1,33.9,-0.9,33.9,0.1,35.0,1.9,34.0,4.2,35.3,5.5,36.2,4.4,38.1,3.6,39.6,3.4,40.8,4.3,41.9,3.9,41.0,2.8,41.0,-0.9],[71.0,42.3,71.8,42.8,73.5,42.5,74.2,43.3,80.3,42.3,76.9,41.1,76.5,40.4,74.8,40.4,73.7,39.4,69.5,39.5,69.6,40.1,71.8,40.1,73.1,40.9,70.4,41.5,71.0,42.3],[103.5,10.6,102.3,13.4,103.0,14.2,107.4,14.2,107.5,12.3,105.8,11.6,106.2,11.0,103.5,10.6],[128.3,38.6,129.5,36.8,129.5,35.6,126.5,34.4,126.1,36.7,126.9,36.9,126.2,37.7,128.3,38.6],[20.8,42.1,20.1,42.6,20.8,43.3,21.8,42.7,20.8,42.1],[48.0,30.0,48.4,28.6,46.6,29.1,47.3,30.1,48.0,30.0],[105.2,14.3,105.6,15.6,104.0,18.2,101.1,17.5,101.3,19.5,100.6,19.5,100.1,20.4,101.2,21.4,101.8,21.2,101.7,22.3,102.2,22.5,103.2,20.8,104.4,20.8,104.8,19.9,103.9,19.3,105.1,18.7,107.3,15.9,107.4,14.2,105.2,14.3],[35.8,33.3,35.1,33.1,36.4,34.6,35.8,33.3],[-7.7,4.4,-11.4,6.8,-10.2,8.4,-9.8,8.5,-9.2,7.3,-8.4,7.7,-8.6,6.5,-7.6,5.7,-7.7,4.4],[14.9,22.9,14.1,22.5,10.3,24.4,9.3,26.1,9.9,29.0,9.5,30.3,10.0,31.4,11.4,32.4,11.5,33.1,15.2,32.3,15.7,31.4,19.1,30.3,20.9,32.7,24.9,31.9,25,20.0,23.9,20,23.8,19.6,15.9,23.4,14.9,22.9],[81.8,7.5,81.6,6.5,80.3,6.0,79.7,8.2,80.1,9.8,81.8,7.5],[29.0,-29.0,29.3,-29.3,28.1,-30.5,27.0,-29.9,28.1,-28.9,29.0,-29.0],[22.7,54.3,22.8,54.9,21.3,55.2,21.1,56.0,24.9,56.4,26.5,55.6,25.5,54.3,24.5,53.9,22.7,54.3],[6.0,50.1,6.2,49.5,5.7,49.5,6.0,50.1],[21.1,56.0,21.6,57.4,22.5,57.8,24.1,57.0,24.3,57.8,25.2,58.0,27.8,57.2,28.2,56.2,26.5,55.6,24.9,56.4,21.1,56.0],[-5.2,35.8,-2.2,35.2,-1.3,32.3,-3.6,31.6,-3.7,30.9,-5.2,30.0,-8.7,28.8,-8.8,27.1,-11.4,26.9,-12.5,24.8,-13.9,23.7,-14.8,21.5,-17.0,21.4,-14.4,26.3,-9.6,29.9,-9.3,32.6,-6.9,34.1,-5.9,35.8,-5.2,35.8],[26.6,48.2,28.7,48.1,30.0,46.4,28.9,46.4,28.2,45.5,28.1,46.8,26.6,48.2],[49.5,-12.5,50.4,-15.7,49.7,-15.7,49.8,-16.9,47.1,-24.9,45.4,-25.6,44.0,-25.0,43.3,-22.8,44.5,-19.4,44.0,-17.4,44.4,-16.2,46.3,-15.8,49.2,-12.0,49.5,-12.5],[-97.1,25.9,-97.7,21.9,-95.9,18.8,-94.4,18.1,-90.8,19.3,-90.3,21.0,-86.8,21.3,-87.8,18.3,-91.0,17.8,-91.5,17.3,-90.5,16.1,-91.7,16.1,-92.2,14.5,-93.9,15.9,-96.6,15.7,-105.0,19.3,-105.7,20.4,-105.3,21.4,-106.0,22.8,-112.2,29.0,-113.1,31.2,-114.8,31.8,-114.7,30.2,-111.6,26.7,-110.7,24.3,-109.4,23.4,-110.0,22.8,-112.2,24.7,-112.3,26.0,-115.1,27.7,-114.2,28.6,-115.5,29.6,-117.1,32.5,-114.7,32.7,-111.0,31.3,-106.5,31.8,-103.9,29.3,-103.1,29.0,-102.5,29.8,-101.0,29.4,-99.0,26.4,-97.1,25.9],[20.6,41.9,22.4,42.3,23.0,41.3,21.0,40.8,20.6,41.9],[-12.2,14.6,-11.7,15.4,-5.5,15.5,-6.5,25.0,-4.9,25.0,3.1,19.7,3.2,19.1,4.3,19.2,4.3,16.9,3.6,15.6,-1.1,15.0,-4.0,13.5,-5.2,11.7,-5.4,10.4,-6.1,10.1,-6.2,10.5,-8.0,10.2,-9.1,12.3,-11.5,12.1,-12.2,14.6],[99.5,20.2,98.3,19.7,97.4,18.4,98.9,16.2,98.2,15.1,99.6,11.9,98.6,9.9,98.5,13.1,97.2,16.9,95.4,15.7,94.2,16.0,94.3,18.2,92.3,21.5,93.2,22.3,93.3,24.1,94.1,23.9,95.1,26.6,97.1,27.1,97.3,28.3,98.7,27.5,98.7,25.9,97.7,25.1,97.6,23.9,98.7,24.1,99.5,22.9,99.2,22.1,100.4,21.6,101.2,21.8,99.5,20.2],[19.8,42.5,19.4,41.9,18.4,42.5,19.2,43.5,20.3,42.9,19.8,42.5],[87.8,49.3,92.2,50.8,97.3,49.7,98.2,50.4,97.8,51.0,98.9,52.0,102.1,51.3,102.3,50.5,103.7,50.1,106.9,50.3,108.5,49.3,110.7,49.1,114.4,50.2,116.7,49.9,115.5,48.1,115.7,47.7,118.1,48.1,119.8,47.0,117.4,46.7,113.5,44.8,111.9,45.1,111.3,44.5,111.8,43.7,110.4,42.9,105.0,41.6,100.8,42.7,96.3,42.7,95.3,44.2,90.9,45.3,91.0,46.9,88.0,48.6,87.8,49.3],[34.6,-11.5,37.5,-11.6,40.3,-10.3,40.8,-14.7,39.5,-16.7,37.4,-17.6,34.8,-19.8,35.6,-22.1,35.5,-24.1,33.0,-25.4,32.6,-25.7,32.8,-26.7,32.1,-26.7,31.2,-22.3,32.7,-20.3,32.8,-16.7,30.3,-15.9,30.2,-14.8,33.2,-14.0,34.5,-14.6,34.4,-16.2,35.0,-16.8,35.8,-15.9,35.7,-14.6,34.6,-13.6,34.6,-11.5],[-12.2,14.6,-14.6,16.6,-16.5,16.1,-16.3,20.1,-17.1,21.0,-12.9,21.3,-12.9,23.3,-11.9,23.4,-12.0,25.9,-8.7,25.9,-8.7,27.4,-4.9,25.0,-6.5,25.0,-5.3,16.2,-5.5,15.5,-11.7,15.4,-12.2,14.6],[34.6,-11.5,34.6,-13.6,35.7,-14.6,35.8,-15.9,35.0,-16.8,34.4,-16.2,34.5,-14.6,32.7,-13.7,33.5,-10.5,32.8,-9.2,33.7,-9.4,34.6,-11.5],[101.1,6.2,101.2,5.7,102.1,6.2,103.0,5.5,104.2,1.3,103.5,1.2,101.4,2.8,100.1,6.5,101.1,6.2],[118.6,4.5,115.9,4.3,114.6,1.4,110.5,0.8,109.8,1.3,109.7,2.0,111.2,1.9,111.4,2.7,113.0,3.1,114.2,4.5,114.7,4.0,115.3,4.3,115.5,5.4,116.7,6.9,119.2,5.4,118.4,5.0,118.6,4.5],[16.3,-28.6,15.2,-27.1,14.3,-22.1,11.7,-17.3,13.5,-17.0,21.4,-17.9,24.0,-17.3,25.1,-17.6,23.6,-18.3,23.2,-17.9,20.9,-18.3,20.9,-21.8,19.9,-21.8,19.9,-28.5,18.5,-29.0,16.8,-28.1,16.3,-28.6],[165.8,-21.1,167.1,-22.2,165.5,-21.7,164.0,-20.1,165.8,-21.1],[2.2,11.9,2.2,12.6,1.0,12.9,0.4,14.9,3.6,15.6,4.3,16.9,4.3,19.2,12.0,23.5,14.1,22.5,14.9,22.9,15.1,21.3,15.9,20.4,15.2,16.6,14.0,15.7,13.5,14.4,14.0,13.4,14.6,13.3,14.2,12.5,13.1,13.6,12.3,13.0,11.0,13.4,9.0,12.8,5.4,13.9,4.1,13.5,3.6,11.7,2.8,12.2,2.2,11.9],[8.5,4.8,5.9,4.3,4.3,6.3,2.7,6.3,2.7,8.5,3.7,10.1,4.1,13.5,5.4,13.9,9.0,12.8,13.3,13.6,14.6,12.1,14.4,11.6,11.7,7.0,10.1,7.0,9.2,6.4,8.5,4.8],[-85.7,11.1,-87.7,12.9,-84.9,14.8,-83.1,15.0,-83.7,10.9,-85.7,11.1],[6.1,53.5,7.1,53.1,6.6,51.9,6.0,51.9,6.2,50.8,5.0,51.5,3.3,51.3,4.7,53.1,6.1,53.5],[28.2,71.2,31.3,70.5,30.0,70.2,31.1,69.6,28.6,69.1,29.0,69.8,27.7,70.2,26.2,69.8,24.7,68.6,21.2,69.4,20.0,69.1,19.9,68.4,18.0,68.6,13.6,64.8,13.6,64.0,12.6,64.1,11.9,63.1,12.0,61.8,12.6,61.3,12.3,60.1,11.0,58.9,10.4,59.5,8.4,58.3,5.7,58.6,5.0,62.0,10.5,64.5,14.8,67.8,19.2,69.8,23.0,70.2,24.5,71.0,28.2,71.2],[24.7,77.9,20.7,77.7,21.4,77.9,20.8,78.3,22.9,78.5,24.7,77.9],[18.3,79.7,21.5,79.0,19.0,78.6,17.1,76.8,15.9,76.8,13.8,77.4,14.7,77.7,11.2,78.9,10.4,79.7,18.3,79.7],[25.4,80.4,27.4,80.1,23.0,79.4,17.4,80.3,25.4,80.4],[88.1,27.9,88.1,26.4,87.2,26.4,80.1,28.8,81.5,30.4,85.8,28.2,88.1,27.9],[173.0,-40.9,174.2,-41.3,172.7,-43.4,173.1,-43.9,171.5,-44.2,170.6,-45.9,169.3,-46.6,166.7,-46.2,167.0,-45.1,170.5,-43.0,172.1,-41.0,172.8,-40.5,173.0,-40.9],[174.6,-36.2,176.8,-37.9,178.5,-37.7,178.0,-39.2,177.2,-39.1,175.2,-41.7,174.7,-41.3,175.2,-40.5,174.9,-39.9,173.8,-39.5,174.6,-38.8,174.7,-37.4,172.6,-34.5,174.3,-35.3,174.6,-36.2],[58.9,21.1,57.8,20.2,57.7,18.9,54.8,17.0,53.1,16.7,52.0,19.0,55.0,20.0,55.9,24.9,59.8,22.5,58.9,21.1],[56.4,25.9,56.4,26.4,56.4,25.9],[75.2,37.1,76.2,35.9,77.8,35.5,76.9,34.7,73.7,34.3,75.3,32.3,71.8,27.9,70.6,28.0,69.5,26.9,71.0,24.4,68.8,24.4,68.2,23.7,66.4,25.4,61.5,25.1,61.9,26.2,63.3,26.8,62.7,28.3,60.9,29.8,62.5,29.3,66.3,29.9,66.9,31.3,69.3,31.9,69.3,32.5,70.3,33.4,69.9,34.0,70.9,34.0,71.6,35.2,71.3,36.1,75.2,37.1],[-77.9,7.2,-78.2,8.3,-79.1,9.0,-80.4,8.3,-80.0,7.5,-80.4,7.3,-81.7,8.1,-82.9,8.1,-82.9,9.5,-81.4,8.8,-79.6,9.6,-78.1,9.2,-77.2,7.9,-77.9,7.2],[-69.6,-17.6,-70.4,-18.3,-76.0,-14.6,-79.8,-7.2,-81.2,-6.1,-81.1,-4.0,-80.3,-3.4,-80.4,-4.4,-79.2,-5.0,-77.8,-3.0,-75.5,-1.6,-75.1,-0.1,-73.1,-2.3,-70.0,-2.7,-70.7,-3.7,-69.9,-4.3,-72.9,-5.3,-73.1,-6.6,-74.0,-7.5,-73.2,-9.5,-72.2,-10.1,-70.5,-9.5,-70.5,-11.0,-69.5,-11.0,-68.7,-12.6,-69.3,-15.0,-69.0,-16.5,-69.6,-17.6],[126.4,8.4,126.5,7.2,126.2,6.3,125.8,7.3,125.4,6.8,125.4,5.6,124.2,6.2,124.2,7.4,123.6,7.8,121.9,7.2,123.5,8.7,123.8,8.2,125.5,9.0,125.4,9.8,126.2,9.3,126.4,8.4],[124.0,10.3,123.0,9.0,122.4,9.7,122.9,10.9,123.5,10.9,123.3,10.3,124.1,11.2,124.0,10.3],[118.5,9.3,117.2,8.4,119.5,11.4,119.7,10.6,118.5,9.3],[121.9,11.9,123.1,11.6,122.0,10.4,121.9,11.9],[125.5,12.2,125.8,11.0,125.0,11.3,125.3,10.4,124.8,10.1,124.3,11.5,124.9,11.8,124.3,12.6,125.5,12.2],[121.5,13.1,121.3,12.2,120.3,13.5,121.5,13.1],[121.3,18.5,122.2,18.5,122.5,17.1,121.7,15.9,121.7,14.3,124.0,13.8,124.1,12.5,122.9,13.6,122.7,13.2,120.6,13.9,121.0,14.5,120.1,15.0,119.9,16.4,120.3,16.0,120.7,18.5,121.3,18.5],[155.9,-6.8,154.5,-5.1,155.9,-6.8],[152.0,-5.5,150.2,-6.3,148.3,-5.7,150.1,-5.0,150.2,-5.5,150.8,-5.5,151.6,-4.8,151.5,-4.2,152.3,-4.3,152.0,-5.5],[147.2,-7.4,150.7,-10.6,147.9,-10.1,146.0,-8.1,144.7,-7.6,143.3,-8.2,143.4,-9.0,142.6,-9.3,141.0,-9.1,141.0,-2.6,144.6,-3.9,146.0,-5.5,147.6,-6.1,147.9,-6.6,147.0,-6.7,147.2,-7.4],[153.1,-4.5,152.8,-4.8,152.4,-3.8,150.7,-2.7,152.2,-3.2,153.1,-4.5],[15.0,51.1,14.1,53.8,17.6,54.9,23.2,54.2,23.8,52.7,23.2,52.5,24.0,50.7,22.5,49.5,22.8,49.0,18.9,49.4,15.0,51.1],[-66.3,18.5,-65.6,18.2,-67.2,17.9,-67.1,18.5,-66.3,18.5],[130.6,42.4,129.7,41.6,129.7,40.9,127.5,39.8,128.2,38.4,125.3,37.7,124.7,38.1,125.4,39.4,124.3,39.9,125.1,40.6,126.9,41.8,128.2,41.5,128.1,42.0,130.0,43.0,130.6,42.4],[-9.0,41.9,-8.3,42.3,-6.4,41.4,-7.5,39.6,-7.0,38.1,-7.9,36.8,-8.9,36.9,-8.8,38.3,-9.5,38.7,-8.8,40.8,-9.0,41.9],[-62.7,-22.2,-61.8,-19.6,-59.1,-19.4,-58.2,-19.9,-57.9,-22.1,-55.8,-22.4,-55.4,-24.0,-54.3,-24.0,-54.8,-26.6,-56.5,-27.5,-58.6,-27.1,-57.8,-25.2,-60.8,-23.9,-62.7,-22.2],[50.8,24.8,51.3,26.1,51.6,25.2,51.4,24.6,50.8,24.8],[22.7,47.9,26.9,48.1,28.1,46.8,28.2,45.5,29.6,45.0,28.8,44.9,28.6,43.7,27.2,44.2,22.9,43.8,22.7,44.6,21.6,44.8,20.2,46.1,22.7,47.9],[143.6,50.7,144.7,49.0,143.2,49.3,142.6,47.9,143.5,46.1,142.7,46.7,142.1,46.0,142.2,51.0,141.6,51.9,141.7,53.3,142.6,53.8,142.2,54.2,142.7,54.4,143.6,50.7],[22.7,54.3,19.7,54.4,21.3,55.2,22.8,54.9,22.7,54.3],[-175.0,66.6,-174.3,66.3,-174.6,67.1,-171.9,66.9,-169.9,66.0,-172.5,65.4,-173.0,64.3,-176.2,65.4,-178.4,65.4,-178.7,66.1,-179.9,65.9,-179.4,65.4,-180,65.0,-180,69.0,-174.9,67.2,-175.0,66.6],[180,70.8,178.7,71.1,180,71.5,180,70.8],[-178.7,70.9,-180,70.8,-180,71.5,-177.6,71.3,-178.7,70.9],[143.6,73.2,139.9,73.4,142.1,73.9,143.6,73.2],[150.7,75.1,149.6,74.7,146.1,75.2,150.7,75.1],[145.1,75.6,144.3,74.8,139.0,74.6,137.0,75.3,137.5,75.9,138.8,76.1,145.1,75.6],[57.5,70.7,53.7,70.8,51.6,71.5,51.5,72.0,54.4,73.6,53.5,73.7,55.9,74.6,55.6,75.1,61.2,76.3,68.2,76.9,68.9,76.5,58.5,74.3,55.4,72.4,55.6,71.5,57.5,70.7],[107.0,77.0,107.2,76.5,111.1,76.7,114.1,75.8,113.9,75.3,109.4,74.2,113.0,74.0,113.5,73.3,115.6,73.8,123.2,73.0,123.3,73.7,127.0,73.6,128.6,73.0,129.1,72.4,128.5,72.0,131.3,70.8,132.3,71.8,139.9,71.5,139.1,72.4,140.5,72.8,149.5,72.2,153.0,70.8,159.0,70.9,159.8,70.5,159.7,69.7,160.9,69.4,167.8,69.6,169.6,68.7,170.8,69.0,170.0,69.7,170.5,70.1,175.7,69.9,180,69.0,180,65.0,177.4,64.6,179.4,63.0,179.2,62.3,177.4,62.5,173.7,61.7,170.3,59.9,168.9,60.6,166.3,59.8,163.5,59.9,162.0,58.2,163.2,57.6,163.1,56.2,162.1,56.1,161.7,55.3,162.1,54.9,160.4,54.3,160.0,53.2,158.5,53.0,158.2,51.9,156.8,51.0,155.4,55.4,155.9,56.8,156.8,57.8,158.4,58.1,163.7,61.1,164.5,62.6,163.3,62.5,162.7,61.6,160.1,60.5,159.3,61.8,156.7,61.4,154.2,59.8,155.0,59.1,151.3,58.8,151.3,59.5,149.8,59.7,148.5,59.2,142.2,59.0,135.1,54.7,138.2,53.8,139.9,54.2,141.3,53.1,140.1,48.4,134.9,43.4,133.5,42.8,132.3,43.3,130.8,42.2,131.0,45.0,133.1,45.1,135.0,48.5,131.0,47.8,129.4,49.4,127.7,49.8,125.9,52.8,125.1,53.2,121.0,53.3,120.2,52.8,120.7,52.0,119.3,50.1,117.9,49.5,114.4,50.2,110.7,49.1,108.5,49.3,106.9,50.3,103.7,50.1,102.3,50.5,102.1,51.3,98.9,52.0,97.8,51.0,98.2,50.4,97.3,49.7,92.2,50.8,87.4,49.2,83.4,51.1,81.9,50.8,80.6,51.4,80.0,50.9,76.5,54.2,76.9,54.5,73.4,53.5,73.5,54.0,71.2,54.1,70.9,55.2,69.1,55.4,61.4,54.0,61.0,53.7,61.7,53.0,60.0,52.0,61.6,51.3,61.3,50.8,56.8,51.0,55.7,50.6,50.8,51.7,48.7,50.6,48.6,49.9,47.5,50.5,46.5,48.4,48.1,47.7,49.1,46.4,46.7,44.6,48.6,41.8,47.8,41.2,45.5,42.5,40.0,43.4,36.7,45.2,38.2,46.2,37.7,46.6,39.1,47.0,38.2,47.1,38.3,47.5,39.7,47.9,40.1,49.6,35.4,50.6,33.8,52.3,31.8,52.1,31.3,53.1,32.7,53.4,30.8,54.8,30.9,55.6,28.2,56.2,27.3,57.5,27.7,57.8,27.4,58.7,29.1,60.0,28.1,60.5,31.5,62.9,30.0,63.6,30.4,64.2,29.5,64.9,30.2,65.8,29.1,66.9,30.0,67.7,28.4,68.4,28.6,69.1,32.1,69.9,41.1,67.5,41.1,66.8,38.4,66.0,33.2,66.6,34.8,65.9,34.9,64.4,37.0,63.8,36.5,64.8,37.2,65.1,39.6,64.5,40.4,64.8,39.8,65.5,42.1,66.5,43.9,66.1,44.5,66.8,43.7,67.4,44.2,68.0,43.5,68.6,46.2,68.2,46.8,67.7,45.6,67.6,45.6,67.0,46.3,66.7,53.7,68.9,54.5,68.8,53.5,68.2,58.8,68.9,59.9,68.3,61.1,68.9,60.0,69.5,60.5,69.8,68.5,68.1,69.2,68.6,66.9,69.5,67.3,69.9,66.7,71.0,69.9,73.0,72.6,72.8,72.8,72.2,71.8,71.4,72.8,70.4,72.6,69.0,73.7,68.4,71.3,66.3,72.4,66.2,75.1,67.8,74.5,68.3,74.9,69.0,73.8,69.1,73.6,69.6,74.4,70.6,73.1,71.4,74.9,72.1,74.7,72.8,75.7,72.3,75.3,71.3,76.4,71.2,75.9,71.9,77.6,72.3,81.5,71.8,80.6,72.6,80.5,73.6,86.8,73.9,86.0,74.5,87.2,75.1,100.8,76.4,102.0,77.3,104.4,77.7,106.1,77.4,104.7,77.1,107.0,77.0],[105.1,78.3,99.4,77.9,102.1,79.3,105.4,78.7,105.1,78.3],[51.1,80.5,47.6,80.0,46.5,80.2,47.1,80.6,44.8,80.6,51.5,80.7,51.1,80.5],[99.9,78.9,95.0,79.0,91.2,80.3,95.9,81.3,100.2,79.8,99.9,78.9],[30.4,-1.1,30.8,-2.3,29.0,-2.8,29.3,-1.6,30.4,-1.1],[-8.8,27.1,-8.7,27.7,-8.7,25.9,-12.0,25.9,-11.9,23.4,-12.9,23.3,-12.9,21.3,-17.1,21.0,-17.0,21.4,-14.8,21.5,-13.9,23.7,-12.5,24.8,-11.4,26.9,-8.8,27.1],[42.8,16.3,39.1,21.3,38.5,23.7,34.6,28.1,35.0,29.4,36.1,29.2,38.0,30.5,37.0,31.5,39.2,32.2,40.4,31.9,44.7,29.2,48.4,28.6,50.2,26.7,50.2,25.6,51.4,24.6,52.0,23.0,55.2,22.7,55.7,22.0,55.0,20.0,49.1,18.6,47.0,16.9,43.4,17.6,42.8,16.3],[34.0,9.5,33.2,10.7,33.2,12.2,32.7,12.2,32.1,12.0,32.4,11.1,31.4,9.8,30.0,10.3,29.0,9.4,26.8,9.5,25.8,10.4,25.1,10.3,24.5,8.9,23.5,9.0,23.6,10.1,21.9,12.6,23.0,15.7,23.9,15.6,23.9,20,25,20.0,25,22,36.9,22,37.5,18.6,38.4,18.0,36.9,17.0,36.3,13.6,34.0,9.5],[34.0,9.5,33.8,8.4,33.0,7.8,34.1,7.2,35.3,5.5,33.4,3.8,31.9,3.6,30.8,3.5,29.7,4.6,28.0,4.4,23.9,8.6,25.1,10.3,25.8,10.4,26.8,9.5,29.0,9.4,30.0,10.3,31.4,9.8,32.4,11.1,32.1,12.0,32.7,12.2,33.2,12.2,33.2,10.7,34.0,9.5],[-16.7,13.6,-17.6,14.7,-16.1,16.5,-14.6,16.6,-12.2,14.6,-11.5,12.4,-16.7,12.4,-16.8,13.2,-13.8,13.5,-16.7,13.6],[162.1,-10.5,162.4,-10.8,161.7,-10.8,161.3,-10.2,162.1,-10.5],[160.9,-9.9,159.8,-9.8,159.7,-9.2,160.9,-9.9],[161.7,-9.6,160.6,-8.3,161.7,-9.6],[159.9,-8.3,158.2,-7.4,159.9,-8.3],[157.5,-7.3,156.5,-6.6,157.5,-7.3],[-11.4,6.8,-12.9,7.8,-13.2,8.9,-11.9,10.0,-11.1,10.0,-10.2,8.4,-11.4,6.8],[-87.8,13.4,-90.1,13.7,-89.4,14.4,-87.9,13.9,-87.8,13.4],[48.9,9.5,47.8,8.0,46.9,8.0,43.7,9.2,42.6,10.6,43.1,11.5,44.1,10.4,48.9,11.4,48.9,9.5],[49.7,11.6,51.1,12.0,51.0,10.6,48.6,5.3,41.6,-1.7,41.0,-0.9,41.0,2.8,42.1,4.2,45.0,5.0,48.9,9.5,48.9,11.4,49.7,11.6],[20.9,45.4,22.7,44.6,22.4,44.0,23.0,43.2,22.4,42.3,19.2,43.5,19.6,44.0,18.8,45.9,20.2,46.1,20.9,45.4],[-57.1,6.0,-54.0,5.8,-54.5,2.3,-56.0,2.5,-56.0,1.8,-56.5,1.9,-57.6,3.3,-58.0,4.1,-57.1,6.0],[18.9,49.5,22.6,49.1,21.9,48.3,20.8,48.6,17.9,47.8,17.0,48.1,17.1,48.8,18.9,49.5],[13.8,46.5,16.6,46.5,15.3,45.5,13.7,45.5,13.8,46.5],[22.2,65.7,21.2,65.0,21.4,64.4,17.8,62.7,17.1,61.3,18.8,60.1,17.9,59.0,16.8,58.7,15.9,56.1,14.7,56.2,14.1,55.4,12.9,55.4,11.0,58.9,12.3,60.1,12.6,61.3,12.0,61.8,11.9,63.1,12.6,64.1,13.6,64.0,13.6,64.8,16.8,68.0,17.7,68.0,18.0,68.6,19.9,68.4,20.0,69.1,23.5,67.9,23.9,66.0,22.2,65.7],[17.1,57.4,16.4,56.2,17.1,57.4],[19.4,58.0,18.1,56.9,18.1,57.5,19.4,58.0],[32.1,-26.7,31.3,-27.3,30.7,-26.7,31.0,-25.7,31.8,-25.8,32.1,-26.7],[38.8,33.4,36.8,32.3,35.7,32.7,36.6,34.2,35.9,35.4,36.7,36.8,42.3,37.2,41.3,36.4,41.0,34.4,38.8,33.4],[14.5,12.9,13.5,14.4,14.0,15.7,15.2,16.6,15.9,20.4,15.1,21.3,14.9,22.9,15.9,23.4,23.8,19.6,23.9,15.6,23.0,15.7,21.9,12.6,22.9,11.1,21.0,9.5,18.8,9.0,18.0,7.9,15.3,7.4,15.0,8.8,14.0,9.5,14.2,10.0,15.5,10.0,14.5,12.9],[1.9,6.1,1.1,5.9,0.6,6.9,0.0,11.0,0.9,11.0,1.4,9.8,1.9,6.1],[102.6,12.2,100.8,12.6,101.0,13.4,100.1,13.4,99.2,10.0,100.5,7.4,102.1,6.2,101.2,5.7,98.2,8.4,99.6,11.9,98.2,15.1,98.9,16.2,97.4,18.4,98.3,19.7,100.1,20.4,100.6,19.5,101.3,19.5,101.1,17.5,103.2,18.3,104.7,17.4,105.5,14.7,105.2,14.3,103.0,14.2,102.3,13.4,102.6,12.2],[71.0,40.2,69.6,40.1,69.5,39.5,73.7,39.4,73.9,38.5,74.9,38.4,75.0,37.4,73.3,37.5,71.8,36.7,70.8,38.5,69.2,37.2,67.8,37.1,68.4,38.2,67.4,39.1,67.7,39.6,68.5,39.5,69.3,40.7,70.7,41.0,70.5,40.5,71.0,40.2],[61.2,35.7,61.1,36.5,57.3,38.0,53.9,37.2,53.9,39.0,53.1,39.3,53.4,40.0,52.7,40.0,52.9,40.9,54.7,41.0,53.7,42.1,52.9,41.9,52.8,41.1,52.5,41.8,54.1,42.3,55.5,41.3,57.1,41.3,56.9,41.8,58.6,42.8,60.0,42.2,60.5,41.2,61.9,41.1,62.4,40.1,64.2,38.9,66.5,38.0,66.5,37.4,65.7,37.7,64.7,37.1,64.5,36.3,63.0,35.4,61.2,35.7],[125.0,-8.9,127.3,-8.4,125.1,-9.4,125.0,-8.9],[-61.7,10.8,-60.9,10.9,-60.9,10.1,-62.0,10.1,-61.7,10.8],[9.5,30.3,9.1,32.1,7.6,33.3,7.5,34.1,8.1,34.7,8.4,36.9,9.5,37.3,10.2,37.2,10.2,36.7,11.0,37.1,10.8,34.8,10.1,34.3,11.5,33.1,11.4,32.4,10.0,31.4,9.5,30.3],[36.9,41.3,40.4,41.0,42.6,41.6,43.6,41.1,43.7,40.3,44.8,39.7,44.1,39.4,44.8,37.2,36.7,36.8,36.1,35.8,36.2,36.7,34.7,36.8,34.0,36.2,30.6,36.7,29.7,36.1,27.6,36.7,26.3,38.2,26.8,39.0,26.2,39.5,27.3,40.4,28.8,40.5,29.2,41.2,31.1,41.1,33.5,42.0,36.9,41.3],[27.2,40.7,26.4,40.2,26.1,40.8,26.6,41.6,26.1,41.8,28.0,42.0,29.0,41.3,27.2,40.7],[121.8,24.4,120.7,22.0,120.1,23.6,121.5,25.3,121.8,24.4],[33.9,-0.9,37.7,-3.1,39.2,-4.7,38.7,-5.9,39.4,-6.8,39.2,-8.5,40.3,-10.3,39.5,-10.9,36.5,-11.7,34.6,-11.5,33.7,-9.4,30.7,-8.3,29.6,-6.5,29.3,-4.5,30.8,-3.4,30.4,-1.1,33.9,-0.9],[31.9,-1.0,29.6,-1.3,29.9,0.6,31.2,2.2,30.8,3.5,34.0,4.2,35.0,1.9,33.9,0.1,33.9,-0.9,31.9,-1.0],[31.8,52.1,33.8,52.3,35.4,50.6,40.1,49.6,39.7,47.9,35.0,46.3,35.0,45.7,36.5,45.5,36.3,45.1,33.9,44.4,32.5,45.3,33.6,45.9,31.7,46.7,30.7,46.6,29.6,45.3,28.2,45.5,28.9,46.4,30.0,46.4,28.7,48.1,27.5,48.5,24.9,47.7,22.1,48.4,22.8,49.0,22.5,49.5,23.9,50.4,23.5,51.6,25.3,51.9,30.6,51.3,30.9,52.0,31.8,52.1],[-57.6,-30.2,-53.8,-32.0,-53.2,-32.7,-53.8,-34.4,-56.2,-34.9,-58.4,-33.9,-57.6,-30.2],[-155.5,19.1,-155.9,19.1,-155.9,20.3,-154.8,19.5,-155.5,19.1],[-156.1,20.6,-156.7,20.9,-156.1,20.6],[-156.8,21.2,-157.3,21.1,-156.8,21.2],[-157.7,21.3,-158.3,21.6,-157.7,21.3],[-159.3,22.0,-159.8,22.1,-159.3,22.0],[-94.8,49.4,-94.3,48.7,-91.6,48.1,-88.4,48.3,-84.1,46.5,-82.6,45.3,-82.1,43.6,-83.1,42.1,-82.7,41.7,-78.9,42.9,-79.2,43.5,-78.7,43.6,-76.8,43.6,-74.9,45.0,-71.5,45.0,-69.2,47.4,-67.8,47.1,-67.8,45.7,-67.0,44.8,-70.1,43.7,-70.8,42.3,-70.0,41.6,-73.7,40.9,-71.9,40.9,-74.0,40.8,-74.9,38.9,-75.5,39.5,-75.1,38.4,-75.9,37.2,-76.3,39.1,-76.3,38.1,-77.0,38.2,-76.3,37.9,-75.7,35.6,-81.3,31.4,-80.1,26.9,-80.7,25.1,-82.7,27.5,-82.9,29.1,-84.1,30.1,-85.1,29.6,-86.4,30.4,-89.2,30.3,-89.4,29.2,-93.2,29.8,-94.7,29.5,-97.1,27.8,-97.5,25.8,-99.0,26.4,-101.0,29.4,-102.5,29.8,-103.1,29.0,-103.9,29.3,-106.5,31.8,-111.0,31.3,-114.7,32.7,-117.1,32.5,-118.5,34.0,-120.6,34.6,-124.4,40.3,-123.9,45.5,-124.7,48.2,-123.1,48.0,-122.6,47.1,-122.8,49,-95.2,49,-94.8,49.4],[-153.0,57.1,-154.0,56.7,-154.7,57.5,-153.2,58.0,-152.1,57.6,-153.0,57.1],[-165.6,59.9,-167.5,60.2,-165.6,59.9],[-171.7,63.8,-168.7,63.3,-169.5,63.0,-171.7,63.8],[-155.1,71.1,-141.0,69.7,-141.0,60.3,-139.0,60.0,-137.5,58.9,-135.5,59.8,-131.7,56.6,-130.0,55.9,-130.0,55.3,-130.5,54.8,-132.0,55.5,-134.1,58.1,-136.6,58.2,-142.6,60.1,-147.1,60.9,-148.2,60.7,-148.0,60.0,-151.7,59.2,-151.4,60.7,-150.6,61.3,-154.0,59.4,-153.3,58.9,-154.2,58.1,-158.4,56.0,-164.8,54.4,-157.7,57.6,-157.0,58.9,-159.1,58.4,-160.4,59.1,-162.0,58.7,-161.9,59.6,-162.5,60.0,-163.8,59.8,-165.3,60.5,-166.1,61.5,-165.7,62.1,-164.6,63.1,-160.8,63.8,-161.5,64.4,-160.8,64.8,-165.0,64.4,-168.1,65.7,-164.5,66.6,-163.7,66.6,-163.8,66.1,-161.7,66.1,-166.8,68.4,-163.2,69.4,-161.9,70.3,-156.6,71.4,-155.1,71.1],[66.5,37.4,66.5,38.0,64.2,38.9,62.4,40.1,61.9,41.1,60.5,41.2,60.0,42.2,58.6,42.8,56.9,41.8,57.1,41.3,56.0,41.3,55.9,45.0,58.5,45.6,62.0,43.5,64.9,43.7,66.1,43.0,66.0,42.0,66.7,41.2,68.3,40.7,71.0,42.3,70.4,41.5,73.1,40.9,71.8,40.1,70.6,40.2,70.7,41.0,69.3,40.7,68.5,39.5,67.4,39.1,68.4,38.2,67.8,37.1,66.5,37.4],[-71.3,11.8,-71.9,11.4,-71.7,9.1,-71.0,9.9,-71.4,11.0,-70.2,11.4,-69.9,12.2,-68.2,10.6,-64.9,10.1,-64.3,10.6,-61.9,10.7,-62.7,10.4,-59.8,8.4,-61.4,6.0,-60.6,4.9,-63.1,3.8,-64.8,4.1,-64.3,2.5,-63.4,2.2,-66.3,0.7,-67.8,2.8,-67.3,3.3,-67.8,4.5,-67.3,6.1,-69.4,6.1,-70.1,7.0,-72.0,7.0,-72.8,9.1,-73.3,9.2,-72.9,10.5,-71.3,11.8],[108.1,21.6,105.7,19.1,108.9,15.3,109.2,11.7,105.2,8.6,105.1,9.9,104.3,10.5,106.2,11.0,105.8,11.6,107.5,12.3,107.6,15.2,105.1,18.7,103.9,19.3,104.8,19.9,104.4,20.8,103.2,20.8,102.2,22.5,105.3,23.4,108.1,21.6],[167.8,-16.5,167.2,-15.9,167.8,-16.5],[167.1,-14.9,167.3,-15.7,166.6,-14.6,167.1,-14.9],[35.5,32.4,34.9,31.4,35.2,32.5,35.5,32.4],[53.1,16.7,52.2,15.6,48.7,14.0,44.2,12.6,43.5,12.6,42.6,15.2,43.4,17.6,47.0,16.9,49.1,18.6,52.0,19.0,53.1,16.7],[31.5,-29.3,27.5,-33.2,19.6,-34.8,18.4,-34.1,18.2,-31.7,16.3,-28.6,16.8,-28.1,18.5,-29.0,19.9,-28.5,19.9,-24.8,20.9,-26.8,21.6,-26.7,23.3,-25.3,25.7,-25.5,28.0,-22.8,29.8,-22.1,31.2,-22.3,31.9,-24.4,31.8,-25.8,31.0,-25.7,30.7,-26.7,31.3,-27.3,32.8,-26.7,32.5,-28.3,31.5,-29.3],[32.8,-9.2,33.5,-10.5,32.7,-13.7,33.2,-14.0,30.2,-14.8,30.3,-15.5,27.0,-17.9,23.2,-17.5,21.9,-16.1,21.9,-12.9,24.0,-12.9,23.9,-10.9,25.8,-11.8,27.2,-11.6,28.9,-13.2,29.7,-13.3,29.6,-12.2,28.4,-11.8,28.7,-8.5,30.3,-8.2,32.8,-9.2],[31.2,-22.3,28.0,-21.5,25.3,-17.7,27.0,-17.9,30.3,-15.5,32.8,-16.7,32.7,-20.3,31.2,-22.3]];
+  const TARGET_LON = 28.97, TARGET_LAT = 41.01; // Protected server node (Istanbul / Europe)
 
-  // Lightweight continent vector polygons (lon, lat pairs) for zero-CDN world map
-  const WORLD_POLYS = [
-    // North America
-    [[-168,65],[-140,70],[-95,70],[-60,47],[-80,25],[-98,18],[-118,32],[-125,49],[-150,60]],
-    // South America
-    [[-80,10],[-60,8],[-35,-6],[-40,-22],[-58,-38],[-68,-54],[-75,-45],[-78,-5]],
-    // Europe
-    [[-10,36],[0,43],[4,52],[10,58],[28,70],[42,66],[40,46],[28,41],[14,40],[4,42]],
-    // Africa
-    [[-17,15],[10,37],[32,31],[43,12],[51,11],[40,-15],[20,-35],[12,-18],[8,4],[-15,10]],
-    // Asia
-    [[28,41],[42,66],[95,73],[142,68],[170,64],[145,42],[122,31],[108,18],[102,2],[96,16],[77,8],[66,25],[48,30],[35,36]],
-    // Australia
-    [[114,-22],[130,-12],[142,-12],[153,-28],[146,-38],[132,-32],[115,-34]],
-  ];
+  let isOpen = false, isPaused = false, pollTimer = null, rafId = null;
+  let lastEvents = [], arcs = [], bannedIps = new Set();
+  let offscreenMap = null, offW = 0, offH = 0;
+  let seenKeys = new Set();
 
-  function project(lon, lat, w, h) {
+  function ccToFlag(cc) {
+    if (!cc || cc.length !== 2 || cc === 'XX') return '🌐';
+    const A = 0x1F1E6;
+    return String.fromCodePoint(A + cc.toUpperCase().charCodeAt(0) - 65, A + cc.toUpperCase().charCodeAt(1) - 65);
+  }
+
+  function proj(lon, lat, w, h) {
+    // Sleek Equirectangular SOC projection cropped to [-58, +82] latitude
     const x = ((lon + 180) / 360) * w;
-    const y = ((90 - lat) / 180) * h;
+    const y = ((82 - Math.max(-58, Math.min(82, lat))) / 140) * h;
     return [x, y];
+  }
+
+  function buildStaticMap(w, h) {
+    offscreenMap = document.createElement('canvas');
+    offscreenMap.width = w;
+    offscreenMap.height = h;
+    offW = w; offH = h;
+    const g = offscreenMap.getContext('2d');
+
+    // Deep dark navy SOC gradient background
+    const bg = g.createRadialGradient(w * 0.52, h * 0.42, 20, w * 0.52, h * 0.42, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, '#0d192e');
+    bg.addColorStop(1, '#060c18');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle lat/lon tactical gridlines
+    g.strokeStyle = 'rgba(34, 211, 238, 0.055)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let lon = -150; lon <= 180; lon += 30) {
+      const [gx] = proj(lon, 0, w, h);
+      g.moveTo(gx, 0); g.lineTo(gx, h);
+    }
+    for (let lat = -40; lat <= 80; lat += 20) {
+      const [, gy] = proj(0, lat, w, h);
+      g.moveTo(0, gy); g.lineTo(w, gy);
+    }
+    g.stroke();
+
+    // Draw all 280 real country polygons with crisp internal borders
+    g.fillStyle = '#13233e';
+    g.strokeStyle = '#2b4f7c';
+    g.lineWidth = Math.max(0.75, w / 1400);
+    g.lineJoin = 'round';
+
+    for (let i = 0; i < WORLD_POLYS.length; i++) {
+      const poly = WORLD_POLYS[i];
+      if (poly.length < 6) continue;
+      g.beginPath();
+      const [x0, y0] = proj(poly[0], poly[1], w, h);
+      g.moveTo(x0, y0);
+      for (let j = 2; j < poly.length; j += 2) {
+        const [px, py] = proj(poly[j], poly[j + 1], w, h);
+        g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
   }
 
   function resizeCanvas() {
     const c = document.getElementById('sgSocCanvas');
-    if (!c || !c.parentElement) return;
+    if (!c) return;
+    const rect = c.parentElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = c.parentElement.clientWidth || 600;
-    const h = c.parentElement.clientHeight || 400;
-    c.width = Math.floor(w * dpr);
-    c.height = Math.floor(h * dpr);
-    const ctx = c.getContext('2d');
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = Math.floor(rect.width * dpr);
+    const h = Math.floor(rect.height * dpr);
+    if (c.width !== w || c.height !== h) {
+      c.width = w; c.height = h;
+    }
+    if (!offscreenMap || offW !== w || offH !== h) {
+      buildStaticMap(w, h);
+    }
   }
 
-  function drawMapLoop() {
-    if (!socOpen) return;
-    const c = document.getElementById('sgSocCanvas');
-    const mode = document.getElementById('sgSocOverlay').getAttribute('data-mode');
-    if (c && (mode === 'map' || mode === 'hybrid')) {
-      const ctx = c.getContext('2d');
-      const w = c.parentElement.clientWidth || 600;
-      const h = c.parentElement.clientHeight || 400;
-      ctx.clearRect(0, 0, w, h);
-
-      // Subtle radar grid
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
-      for (let gy = 0; gy < h; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
-
-      // Draw continents
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
-      ctx.strokeStyle = 'rgba(248, 156, 129, 0.25)';
-      ctx.lineWidth = 1.1;
-      for (const poly of WORLD_POLYS) {
-        ctx.beginPath();
-        poly.forEach((pt, idx) => {
-          const [px, py] = project(pt[0], pt[1], w, h);
-          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+  function seedArcsFromEvents(events) {
+    const now = performance.now();
+    for (let i = 0; i < Math.min(events.length, 32); i++) {
+      const ev = events[i];
+      if (typeof ev.lat !== 'number' || typeof ev.lon !== 'number') continue;
+      const key = `${ev.epoch}_${ev.ip}_${ev.status}_${(ev.path||'').slice(0,24)}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      if (seenKeys.size > 400) {
+        const arr = Array.from(seenKeys).slice(-200);
+        seenKeys = new Set(arr);
       }
+      const isThreat = (ev.status === 403 || (ev.threat && ev.threat !== 'NORMAL' && ev.threat !== 'NOT_FOUND'));
+      arcs.push({
+        lon: ev.lon, lat: ev.lat,
+        cc: ev.cc || 'XX', ip: ev.ip,
+        isThreat: isThreat,
+        born: now + Math.random() * 900,
+        dur: isThreat ? (2400 + Math.random() * 1400) : (2800 + Math.random() * 1600),
+        ttl: 18000
+      });
+    }
+    if (arcs.length > 48) arcs = arcs.slice(-48);
+  }
 
-      // Target server beacon
-      const [sx, sy] = project(socServerCoords.lon, socServerCoords.lat, w, h);
-      const pulseR = 6 + ((Date.now() / 45) % 18);
-      ctx.strokeStyle = 'rgba(248, 156, 129, ' + (1 - (pulseR - 6) / 18).toFixed(2) + ')';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(sx, sy, pulseR, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#F89C81';
-      ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+  function drawFrame(now) {
+    if (!isOpen) return;
+    const ov = document.getElementById('sgSocOverlay');
+    const mode = ov ? ov.getAttribute('data-mode') : 'map';
+    if (mode === 'map' || mode === 'hybrid') {
+      const c = document.getElementById('sgSocCanvas');
+      if (c && c.parentElement) {
+        resizeCanvas();
+        const w = c.width, h = c.height;
+        const ctx = c.getContext('2d');
+        if (offscreenMap) {
+          ctx.drawImage(offscreenMap, 0, 0);
+        }
 
-      // Animated attack & traffic arcs
-      for (let i = socArcs.length - 1; i >= 0; i--) {
-        const a = socArcs[i];
-        a.p += a.speed;
-        if (a.p > 1.35) { socArcs.splice(i, 1); continue; }
-        const [x1, y1] = project(a.lon, a.lat, w, h);
-        const mx = (x1 + sx) / 2;
-        const my = Math.min(y1, sy) - Math.max(35, Math.hypot(sx - x1, sy - y1) * 0.25);
-        const t = Math.min(1, a.p);
-        const alpha = a.p > 1 ? Math.max(0, 1 - (a.p - 1) / 0.35) : 0.85;
-        const color = a.status === 403 ? `rgba(248,113,113,${alpha.toFixed(2)})`
-                    : (a.status >= 500 ? `rgba(251,191,36,${alpha.toFixed(2)})` : `rgba(52,211,153,${(alpha * 0.65).toFixed(2)})`);
+        const [tx, ty] = proj(TARGET_LON, TARGET_LAT, w, h);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        ctx.strokeStyle = color;
-        ctx.lineWidth = a.status === 403 ? 1.8 : 1.1;
+        // Clean expired arcs
+        arcs = arcs.filter(a => (now - a.born) < a.ttl);
+
+        // Draw parabolic glowing arcs
+        for (let i = 0; i < arcs.length; i++) {
+          const a = arcs[i];
+          const age = now - a.born;
+          if (age < 0) continue;
+          const [sx, sy] = proj(a.lon, a.lat, w, h);
+          const dist = Math.hypot(tx - sx, ty - sy);
+          const mx = (sx + tx) / 2;
+          const my = (sy + ty) / 2 - Math.min(h * 0.28, dist * 0.34);
+
+          const fade = Math.max(0.18, 1 - (age / a.ttl));
+          const progress = ((age % a.dur) / a.dur);
+
+          // Full arc trail with neon bloom
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(mx, my, tx, ty);
+          ctx.strokeStyle = a.isThreat
+            ? `rgba(255, 59, 92, ${0.78 * fade})`
+            : `rgba(16, 185, 129, ${0.42 * fade})`;
+          ctx.lineWidth = (a.isThreat ? 2.2 : 1.35) * dpr;
+          ctx.shadowBlur = (a.isThreat ? 14 : 8) * dpr;
+          ctx.shadowColor = a.isThreat ? '#ff2a4f' : '#10b981';
+          ctx.stroke();
+
+          // Origin pulsing dot
+          ctx.beginPath();
+          ctx.arc(sx, sy, (a.isThreat ? 3.2 : 2.2) * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = a.isThreat ? `rgba(255, 92, 119, ${0.95 * fade})` : `rgba(52, 211, 153, ${0.75 * fade})`;
+          ctx.fill();
+
+          // Animated comet projectile along quadratic curve
+          const u = 1 - progress;
+          const cx = u * u * sx + 2 * u * progress * mx + progress * progress * tx;
+          const cy = u * u * sy + 2 * u * progress * my + progress * progress * ty;
+          ctx.beginPath();
+          ctx.arc(cx, cy, (a.isThreat ? 3.5 : 2.3) * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = a.isThreat ? '#fff1f2' : '#d1fae5';
+          ctx.shadowBlur = 16 * dpr;
+          ctx.shadowColor = a.isThreat ? '#ff3b5c' : '#34d399';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Protected server multi-ring green radar pulse
+        const pulse = (now % 2200) / 2200;
+        ctx.save();
+        // Outer glow halo
+        const halo = ctx.createRadialGradient(tx, ty, 2 * dpr, tx, ty, 30 * dpr);
+        halo.addColorStop(0, 'rgba(52, 211, 153, 0.72)');
+        halo.addColorStop(0.45, 'rgba(16, 185, 129, 0.25)');
+        halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(mx, my, sx, sy);
+        ctx.arc(tx, ty, 30 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Expanding radar wave
+        ctx.beginPath();
+        ctx.arc(tx, ty, (8 + pulse * 26) * dpr, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - pulse) * 0.7})`;
+        ctx.lineWidth = 1.6 * dpr;
         ctx.stroke();
 
-        // Moving projectile dot along quadratic curve
-        const qx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * sx;
-        const qy = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * sy;
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(qx, qy, a.status === 403 ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
-
-        // Source dot + CC label
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, Math.PI * 2); ctx.fill();
-        if (a.cc && a.status === 403) {
-          ctx.font = '10px monospace';
-          ctx.fillText(a.cc, x1 + 5, y1 - 4);
-        }
+        // Crisp center dot
+        ctx.beginPath();
+        ctx.arc(tx, ty, 4.5 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.shadowBlur = 14 * dpr;
+        ctx.shadowColor = '#10b981';
+        ctx.fill();
+        ctx.restore();
       }
     }
-    socAnimId = requestAnimationFrame(drawMapLoop);
+    rafId = requestAnimationFrame(drawFrame);
   }
 
   function escHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderSidebar(summary, events) {
+    const ccEl = document.getElementById('sgSocTopCountries');
+    const ipEl = document.getElementById('sgSocTopIps');
+    const ccTitle = document.getElementById('sgSocCcTitle');
+    const ipTitle = document.getElementById('sgSocIpTitle');
+
+    // Use blocked top_countries if available, else compute live traffic countries so sidebar is always rich
+    let countries = (summary.top_countries && summary.top_countries.length) ? summary.top_countries : [];
+    let isAttackList = countries.length > 0;
+    if (!isAttackList && events.length) {
+      const m = {};
+      events.forEach(e => { const c = e.cc || 'XX'; m[c] = (m[c] || 0) + 1; });
+      countries = Object.entries(m).sort((a,b) => b[1] - a[1]).slice(0, 6).map(([cc, count]) => ({ cc, count }));
+    }
+    if (ccTitle) ccTitle.textContent = isAttackList ? 'TOP ATTACKING COUNTRIES' : 'TOP ACTIVE COUNTRIES';
+
+    const maxCc = countries.length ? Math.max(...countries.map(c => c.count), 1) : 1;
+    const totalCc = countries.reduce((s, c) => s + c.count, 0) || 1;
+    if (ccEl) {
+      ccEl.innerHTML = countries.length ? countries.map(c => {
+        const pct = Math.round((c.count / totalCc) * 100);
+        const w = Math.max(8, Math.round((c.count / maxCc) * 100));
+        return `<div class="soc-cc-row">
+          <div class="soc-cc-meta">
+            <span class="soc-cc-left"><span>${ccToFlag(c.cc)}</span><span>${escHtml(c.cc)}</span></span>
+            <span class="soc-cc-right"><span class="soc-cc-cnt">${c.count}</span><span class="soc-cc-pct">${pct}%</span></span>
+          </div>
+          <div class="soc-cc-bar-bg"><div class="soc-cc-bar-fill ${isAttackList ? '' : 'is-ok'}" style="width:${w}%"></div></div>
+        </div>`;
+      }).join('') : '<div style="color:#64748b;font-size:12px;">Waiting for live traffic...</div>';
+    }
+
+    // Top Attacker IPs (with threat classification)
+    let ips = (summary.top_ips && summary.top_ips.length) ? summary.top_ips : [];
+    let ipIsAttack = ips.length > 0;
+    const ipThreatMap = {};
+    events.forEach(e => {
+      if (e.ip && (!ipThreatMap[e.ip] || e.threat !== 'NORMAL')) ipThreatMap[e.ip] = e.threat || 'NORMAL';
+    });
+    if (!ipIsAttack && events.length) {
+      const m = {};
+      events.forEach(e => { if (e.ip) m[e.ip] = (m[e.ip] || 0) + 1; });
+      ips = Object.entries(m).sort((a,b) => b[1] - a[1]).slice(0, 6).map(([ip, count]) => ({ ip, count }));
+    }
+    if (ipTitle) ipTitle.textContent = ipIsAttack ? 'TOP ATTACKER IPS' : 'TOP ACTIVE IPS';
+
+    if (ipEl) {
+      ipEl.innerHTML = ips.length ? ips.map(item => {
+        const ip = item.ip;
+        const thr = ipThreatMap[ip] || (ipIsAttack ? 'BLOCKED' : 'NORMAL');
+        const isB = bannedIps.has(ip);
+        return `<div class="soc-ip-row">
+          <span class="soc-ip-addr">${escHtml(ip)}</span>
+          <span class="soc-ip-right">
+            <span class="soc-ip-tag">${escHtml(thr)}</span>
+            <button type="button" class="soc-ban-btn ${isB ? 'is-banned' : ''}" onclick="sgSocBanIp('${escHtml(ip)}', this)" ${isB ? 'disabled' : ''}>${isB ? 'BANNED' : 'BAN'}</button>
+          </span>
+        </div>`;
+      }).join('') : '<div style="color:#64748b;font-size:12px;">No active IPs yet...</div>';
+    }
   }
 
   window.sgSocRenderCli = function () {
-    const box = document.getElementById('socCliLog');
-    if (!box) return;
-    const filt = (document.getElementById('socFilterSelect') || {}).value || 'ALL';
-    const rows = socLastEvents.filter(e => {
-      if (filt === '403') return e.status === 403;
-      if (filt === 'THREAT') return e.threat === 'AI_BOT' || e.threat === 'FACETED_FLOOD' || e.threat === 'SPOOFED_BOTNET';
-      return true;
+    const el = document.getElementById('sgSocCliLog');
+    if (!el) return;
+    const filter = (document.getElementById('sgSocThreatFilter') || {}).value || 'ALL';
+    const rows = lastEvents.filter(ev => {
+      if (filter === 'ALL') return true;
+      if (filter === 'BLOCKED') return ev.status === 403 || (ev.threat && ev.threat !== 'NORMAL' && ev.threat !== 'NOT_FOUND');
+      return ev.threat === filter;
     });
-    if (!rows.length) {
-      box.innerHTML = '<div style="color:#64748b;padding:12px;">Seçili filtreye uyan yeni olay bekleniyor...</div>';
-      return;
-    }
-    box.innerHTML = rows.map(e => {
-      const stCls = e.status === 403 ? 'soc-st-403' : (e.status >= 500 ? 'soc-st-5xx' : 'soc-st-200');
-      const tagCls = e.status === 403 ? 'soc-tag soc-tag-threat' : 'soc-tag soc-tag-ok';
-      const banBtn = e.status === 403 ? `<button type="button" class="soc-ban-mini" onclick="sgSocBanIp('${escHtml(e.ip)}')">BAN</button>` : '';
-      return `<div class="soc-line">
-        <span style="color:#64748b;">[${escHtml(e.ts)}]</span>
-        <span class="${stCls}">${e.status}</span>
-        <span class="${tagCls}">${escHtml(e.threat)}</span>
-        <span style="color:#93c5fd;">${escHtml(e.domain)}</span>
-        <span style="color:#F89C81;">${escHtml(e.ip)} <small style="color:#94a3b8;">(${escHtml(e.cc)})</small></span>
-        <span style="color:#e2e8f0;word-break:break-all;">${escHtml(e.method)} ${escHtml(e.path)}</span>
-        ${banBtn}
+    el.innerHTML = rows.map(ev => {
+      const stCls = ev.status === 403 ? 'st-403' : (ev.status >= 500 ? 'st-5xx' : (ev.status === 404 ? 'st-404' : 'st-200'));
+      const thr = ev.threat || 'NORMAL';
+      const isB = bannedIps.has(ev.ip);
+      const showBan = (ev.status === 403 || thr !== 'NORMAL');
+      return `<div class="soc-cli-line">
+        <span class="soc-cli-ts">[${escHtml(ev.ts || '--:--:--')}]</span>
+        <span class="soc-cli-st ${stCls}">${ev.status}</span>
+        <span class="soc-cli-thr t-${escHtml(thr)}">[${escHtml(thr)}]</span>
+        <span class="soc-cli-ip">${escHtml(ev.ip)}</span>
+        <span class="soc-cli-cc">${escHtml(ev.cc || '--')}</span>
+        <span class="soc-cli-dom">${escHtml(ev.domain)}</span>
+        <span class="soc-cli-mth">${escHtml(ev.method)}</span>
+        <span class="soc-cli-path" title="${escHtml(ev.path)}">${escHtml(ev.path)}</span>
+        <span class="soc-cli-ua" title="${escHtml(ev.ua)}">${escHtml((ev.ua || '').slice(0, 42))}</span>
+        ${showBan ? `<button type="button" class="soc-ban-btn ${isB ? 'is-banned' : ''}" onclick="sgSocBanIp('${escHtml(ev.ip)}', this)" ${isB ? 'disabled' : ''}>${isB ? 'BANNED' : '[BAN]'}</button>` : ''}
       </div>`;
     }).join('');
   };
 
-  window.sgSocPollNow = async function () {
-    if (!socOpen || socPaused) return;
-    const dom = (document.getElementById('socDomainSelect') || {}).value || 'ALL';
-    try {
-      const res = await sgApiCall('/firewall/securityShieldApi', { action: 'live_traffic_feed', domain: dom, limit: 65 });
-      if (!res || !res.status) return;
-      if (res.server_coords) socServerCoords = res.server_coords;
-      document.getElementById('socClock').textContent = res.server_time || '';
-      const sum = res.summary || {};
-      document.getElementById('socKpi403').textContent = sum.blocked_403 ?? 0;
-      document.getElementById('socKpi200').textContent = sum.allowed_200 ?? 0;
-      document.getElementById('socKpiLoad').textContent = sum.load_avg || '-';
-      document.getElementById('socKpiPhp').textContent = sum.active_lsphp ?? 0;
-      document.getElementById('socKpiCountries').textContent = (sum.top_countries || []).map(c => c.cc + ':' + c.count).join(' · ') || 'Temiz';
+  function getCsrfToken() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
 
-      if (!socDomainsPopulated && Array.isArray(res.domains)) {
-        const sel = document.getElementById('socDomainSelect');
-        res.domains.forEach(d => {
+  window.sgSocPollNow = function () {
+    if (!isOpen || isPaused) return;
+    const domSel = document.getElementById('sgSocDomain');
+    const domain = domSel ? domSel.value : 'ALL';
+    fetch('/firewall/securityShieldApi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ action: 'live_traffic_feed', domain: domain, limit: 65 })
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (!d || d.status !== 1) return;
+      const sum = d.summary || {};
+      const evs = d.events || [];
+      lastEvents = evs;
+
+      const setTxt = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
+      setTxt('sgSocKpiBlocked', (sum.blocked_403 || 0).toLocaleString());
+      setTxt('sgSocKpiAllowed', (sum.allowed_200 || 0).toLocaleString());
+      const load1m = String(sum.load_avg || '0.00').split('/')[0].trim();
+      setTxt('sgSocKpiLoad', load1m);
+      setTxt('sgSocKpiLsphp', sum.active_lsphp || 0);
+
+      // Populate domains dropdown once
+      if (domSel && d.domains && d.domains.length && domSel.options.length <= 1) {
+        d.domains.forEach(dm => {
           const opt = document.createElement('option');
-          opt.value = d; opt.textContent = d;
-          sel.appendChild(opt);
+          opt.value = dm; opt.textContent = dm;
+          domSel.appendChild(opt);
         });
-        socDomainsPopulated = true;
       }
 
-      socLastEvents = res.events || [];
-      window.sgSocRenderCli();
+      seedArcsFromEvents(evs);
+      renderSidebar(sum, evs);
+      sgSocRenderCli();
+    })
+    .catch(() => {});
+  };
 
-      // Spawn animated arcs for recent events (limit 24 active arcs for 60fps smoothness)
-      const slice = socLastEvents.slice(0, 18);
-      slice.forEach((ev, idx) => {
-        if (socArcs.length < 32 && (ev.lat || ev.lon)) {
-          socArcs.push({
-            lat: ev.lat, lon: ev.lon, cc: ev.cc, status: ev.status,
-            p: -(idx * 0.04), speed: ev.status === 403 ? 0.018 : 0.012
-          });
-        }
-      });
-    } catch (err) {
-      document.getElementById('socStreamStatus').textContent = 'BAĞLANTI YENİLENİYOR...';
-    }
+  window.sgSocBanIp = function (ip, btn) {
+    if (!ip || bannedIps.has(ip)) return;
+    if (btn) { btn.textContent = '...'; btn.disabled = true; }
+    fetch('/firewall/securityShieldApi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ action: 'soc_ban_ip', ip: ip })
+    })
+    .then(r => r.json())
+    .then(d => {
+      bannedIps.add(ip);
+      if (btn) { btn.textContent = 'BANNED'; btn.classList.add('is-banned'); }
+    })
+    .catch(() => {
+      if (btn) { btn.textContent = 'ERR'; btn.disabled = false; }
+    });
   };
 
   window.sgSocSetMode = function (mode) {
     const ov = document.getElementById('sgSocOverlay');
+    if (!ov) return;
     ov.setAttribute('data-mode', mode);
-    ov.querySelectorAll('[data-soc-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-soc-mode') === mode));
+    ov.querySelectorAll('.soc-mode-btn').forEach(b => {
+      b.classList.toggle('is-active', b.getAttribute('data-soc-mode') === mode);
+    });
     setTimeout(resizeCanvas, 30);
   };
 
   window.sgSocTogglePause = function () {
-    socPaused = !socPaused;
-    document.getElementById('socPauseBtn').textContent = socPaused ? '▶ Devam Et' : '⏸ Duraklat';
-    document.getElementById('socStreamStatus').textContent = socPaused ? 'DURAKLATILDI' : 'CANLI AKIŞ (2.5s)';
-    if (!socPaused) window.sgSocPollNow();
+    isPaused = !isPaused;
+    const btn = document.getElementById('sgSocPauseBtn');
+    const pill = document.getElementById('sgSocLivePill');
+    if (btn) btn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+    if (pill) {
+      pill.classList.toggle('is-paused', isPaused);
+      pill.innerHTML = `<span class="soc-live-dot"></span> ${isPaused ? 'PAUSED' : 'LIVE'}`;
+    }
+    if (!isPaused) sgSocPollNow();
   };
 
-  window.sgSocBanIp = async function (ip) {
-    if (!confirm(ip + ' adresini Fail2Ban (cyberpanel-aibot) ile banlamak istiyor musunuz?')) return;
-    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'soc_ban_ip', ip: ip });
-    alert((res && res.message) ? res.message : 'İşlem tamamlandı.');
+  window.sgSocClear = function () {
+    arcs = []; lastEvents = []; seenKeys.clear();
+    const el = document.getElementById('sgSocCliLog');
+    if (el) el.innerHTML = '';
   };
 
   window.sgSocOpen = function (mode) {
     const ov = document.getElementById('sgSocOverlay');
+    if (!ov) return;
+    isOpen = true; isPaused = false;
     ov.classList.add('is-open');
     ov.setAttribute('aria-hidden', 'false');
-    socOpen = true;
-    socPaused = false;
-    document.getElementById('socPauseBtn').textContent = '⏸ Duraklat';
-    window.sgSocSetMode(mode || 'hybrid');
-    resizeCanvas();
-    window.sgSocPollNow();
-    if (socTimer) clearInterval(socTimer);
-    socTimer = setInterval(window.sgSocPollNow, 2500);
-    if (socAnimId) cancelAnimationFrame(socAnimId);
-    socAnimId = requestAnimationFrame(drawMapLoop);
+    document.body.style.overflow = 'hidden';
+    sgSocSetMode(mode || 'map');
+    sgSocPollNow();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(sgSocPollNow, 2500);
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(drawFrame);
   };
 
   window.sgSocClose = function () {
     const ov = document.getElementById('sgSocOverlay');
-    ov.classList.remove('is-open');
-    ov.setAttribute('aria-hidden', 'true');
-    socOpen = false;
-    if (socTimer) { clearInterval(socTimer); socTimer = null; }
-    if (socAnimId) { cancelAnimationFrame(socAnimId); socAnimId = null; }
+    isOpen = false;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (ov) {
+      ov.classList.remove('is-open');
+      ov.setAttribute('aria-hidden', 'true');
+    }
+    document.body.style.overflow = '';
   };
 
-  window.addEventListener('resize', () => { if (socOpen) resizeCanvas(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && socOpen) window.sgSocClose(); });
+  window.addEventListener('resize', () => { if (isOpen) resizeCanvas(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) sgSocClose(); });
 })();
 </script>
+
 {% endblock %}

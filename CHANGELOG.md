@@ -1,5 +1,11 @@
 # Changelog
 
+## [v4.2.1] - 2026-12-12
+### Improved
+- **Real Natural Earth World Map (280 Country Polygons, Zero-CDN):** Upgraded the SOC World Map Canvas from low-poly continent blobs to full Natural Earth 110m country borders rendered onto an offscreen-cached 60 FPS canvas with glowing red/green parabolic arcs and a multi-ring emerald radar target.
+- **Enterprise SOC Layout:** Upgraded to the 4-card KPI strip (`403 BLOCKED`, `200 ALLOWED`, `LOAD AVG`, `ACTIVE LSPHP`), right sidebar cards with country flags & progress bars, and fixed duplicate template overlay injection.
+
+
 ## [v4.2.0] - 2026-12-12
 ### Added
 - **On-Demand Live Attack & Traffic SOC Monitor (3 Display Modes):** Launch a fullscreen real-time Security Operations Center directly inside `/firewall/securityShield` with **zero idle CPU overhead** (polling runs only while the overlay is open and stops immediately on close / `ESC`).

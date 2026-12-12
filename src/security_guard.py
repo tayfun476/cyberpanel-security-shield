@@ -1059,7 +1059,7 @@ def get_dashboard_status():
 
     return {
         "status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(),
@@ -1273,7 +1273,7 @@ def get_live_traffic_feed(domain_filter="ALL", limit=65):
 
     return {
         "status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "server_time": time.strftime("%H:%M:%S"),
         "domains": domains,
         "server_coords": {"lat": 50.11, "lon": 8.68, "label": "SERVER (EU)"},
@@ -1322,34 +1322,34 @@ if __name__ == "__main__":
             print(json.dumps(get_dashboard_status()))
         elif action == "scan":
             print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "scan": scan_server()}))
         elif action == "remediate":
             print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "result": remediate_threats()}))
         elif action == "cpuguard":
             print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "result": enforce_cpu_guard()}))
         elif action == "save_config":
             print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "config": save_config(payload.get("config", {}))}))
         elif action == "ai_bot_apply":
-            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield(payload.get("config", {}))}))
+            print(json.dumps({"status": 1, "version": "4.2.1", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield(payload.get("config", {}))}))
         elif action == "ai_bot_remove":
-            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield({"ai_bot_shield_enabled": False})}))
+            print(json.dumps({"status": 1, "version": "4.2.1", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield({"ai_bot_shield_enabled": False})}))
         elif action == "ai_bot_scan":
-            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "ai_bot": analyze_ai_bot_traffic(force=True)}))
+            print(json.dumps({"status": 1, "version": "4.2.1", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "ai_bot": analyze_ai_bot_traffic(force=True)}))
         elif action == "live_traffic_feed":
             print(json.dumps(get_live_traffic_feed(payload.get("domain", "ALL"), int(payload.get("limit", 65)))))
         elif action == "soc_ban_ip":
@@ -1365,7 +1365,7 @@ if __name__ == "__main__":
                 run_cmd(f"renice -n 19 -p {pid} >/dev/null 2>&1; ionice -c 3 -p {pid} >/dev/null 2>&1")
                 append_event("MANUAL", "INFO", f"PID {pid} Yavaslatildi", f"Kullanici mudahalesi ile PID {pid} nice +19 yapildi.", "Renice +19")
                 print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "message": f"PID {pid} dusuk oncelige (Nice +19) cekildi."}))
@@ -1373,7 +1373,7 @@ if __name__ == "__main__":
                 os.kill(pid, signal.SIGKILL)
                 append_event("MANUAL", "WARNING", f"PID {pid} Sonlandirildi", f"Kullanici mudahalesi ile PID {pid} olduruldu.", "SIGKILL")
                 print(json.dumps({"status": 1,
-        "version": "4.2.0",
+        "version": "4.2.1",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "message": f"PID {pid} basariyla sonlandirildi."}))
