@@ -1059,7 +1059,7 @@ def get_dashboard_status():
 
     return {
         "status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(),
@@ -1071,6 +1071,232 @@ def get_dashboard_status():
         "cron_active": cron_active
     }
 
+
+
+
+GEOIP_CACHE_FILE = "/tmp/cp_soc_geoip_cache.json"
+
+def _load_geoip_cache():
+    try:
+        if os.path.isfile(GEOIP_CACHE_FILE):
+            with open(GEOIP_CACHE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+    except Exception:
+        pass
+    return {}
+
+def _save_geoip_cache(cache):
+    try:
+        # Keep cache compact (max 1500 entries)
+        if len(cache) > 1500:
+            keys = list(cache.keys())[-1000:]
+            cache = {k: cache[k] for k in keys}
+        with open(GEOIP_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+    except Exception:
+        pass
+
+def _fallback_coords(ip):
+    # Deterministic fallback coordinates across populated continents if GeoIP API is unreachable
+    h = sum(ord(c) * (i + 1) for i, c in enumerate(ip))
+    zones = [
+        ("US", "United States", 37.77, -122.41),
+        ("US", "United States", 40.71, -74.00),
+        ("DE", "Germany", 52.52, 13.40),
+        ("GB", "United Kingdom", 51.50, -0.12),
+        ("FR", "France", 48.85, 2.35),
+        ("NL", "Netherlands", 52.36, 4.90),
+        ("CN", "China", 39.90, 116.40),
+        ("SG", "Singapore", 1.35, 103.82),
+        ("BR", "Brazil", -23.55, -46.63),
+        ("IN", "India", 19.07, 72.87),
+        ("RU", "Russia", 55.75, 37.61),
+        ("TR", "Turkiye", 41.01, 28.97),
+    ]
+    cc, country, lat, lon = zones[h % len(zones)]
+    return {"cc": cc, "country": country, "lat": lat, "lon": lon}
+
+def _resolve_geoip_batch(ips):
+    import urllib.request
+    cache = _load_geoip_cache()
+    now = time.time()
+    missing = []
+    for ip in ips:
+        if not ip or ip.startswith("127.") or ip.startswith("10.") or ip.startswith("192.168."):
+            cache[ip] = {"cc": "LO", "country": "Local", "lat": 50.11, "lon": 8.68, "ts": now}
+            continue
+        entry = cache.get(ip)
+        if not entry or (now - float(entry.get("ts", 0))) > 86400:
+            if ip not in missing:
+                missing.append(ip)
+    # Resolve at most 12 new IPs per poll to keep response < 0.8s
+    to_query = missing[:12]
+    if to_query:
+        try:
+            body = json.dumps([{"query": ip, "fields": "status,country,countryCode,lat,lon,query"} for ip in to_query]).encode("utf-8")
+            req = urllib.request.Request(
+                "http://ip-api.com/batch",
+                data=body,
+                headers={"Content-Type": "application/json", "User-Agent": "CyberPanelShield/4.2"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=1.2) as resp:
+                rows = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                if isinstance(rows, list):
+                    for r in rows:
+                        q = r.get("query")
+                        if q and r.get("status") == "success":
+                            cache[q] = {
+                                "cc": r.get("countryCode", "??"),
+                                "country": r.get("country", "Unknown"),
+                                "lat": float(r.get("lat", 0.0)),
+                                "lon": float(r.get("lon", 0.0)),
+                                "ts": now,
+                            }
+            _save_geoip_cache(cache)
+        except Exception:
+            pass
+    result = {}
+    for ip in ips:
+        if ip in cache:
+            result[ip] = cache[ip]
+        else:
+            result[ip] = _fallback_coords(ip)
+    return result
+
+def _classify_request(status, path, ua):
+    ua_l = (ua or "").lower()
+    path_l = (path or "").lower()
+    if status == 403:
+        if any(b.lower() in ua_l for b in (AI_TRAINING_BOTS + AGGRESSIVE_SEO_BOTS + SCRIPT_SCRAPER_BOTS)):
+            return "AI_BOT"
+        if any(k in path_l for k in ("?q=", "&q=", "?order=", "&order=", "filter_", "resultsperpage")):
+            return "FACETED_FLOOD"
+        if re.search(r"chrome/([5-9][0-9])\.|firefox/([4-8][0-9])\.", ua_l):
+            return "SPOOFED_BOTNET"
+        return "BLOCKED_403"
+    if status >= 500:
+        return "SERVER_ERR"
+    if status == 404:
+        return "NOT_FOUND"
+    return "NORMAL"
+
+def get_live_traffic_feed(domain_filter="ALL", limit=65):
+    sites = get_active_site_dirs()
+    domains = [s["domain"] for s in sites]
+    events = []
+    line_re = re.compile(
+        r'^"?([0-9a-fA-F\.:]+)\s+\S+\s+\S+\s+\[([^\]]+)\]\s+"([A-Z]+)\s+([^\s"]+)[^"]*"\s+(\d{3})\s+(\d+|-)\s+"[^"]*"\s+"([^"]*)"'
+    )
+    per_site = max(30, int(limit))
+    for s in sites:
+        dom = s["domain"]
+        if domain_filter and domain_filter != "ALL" and dom != domain_filter:
+            continue
+        log_path = os.path.join(s["root"], "logs", f"{dom}.access_log")
+        if not os.path.isfile(log_path):
+            continue
+        try:
+            # Read last ~64KB efficiently without loading giant logs
+            fsize = os.path.getsize(log_path)
+            with open(log_path, "rb") as f:
+                if fsize > 65536:
+                    f.seek(fsize - 65536)
+                    f.readline()
+                raw_lines = f.read().decode("utf-8", errors="ignore").splitlines()
+            for raw in raw_lines[-per_site:]:
+                m = line_re.match(raw.strip())
+                if not m:
+                    continue
+                ip, ts_str, method, path, st_str, b_str, ua = m.groups()
+                status = int(st_str)
+                size_b = int(b_str) if b_str.isdigit() else 0
+                # Parse timestamp for sorting
+                try:
+                    t_part = ts_str.split(" ")[0]
+                    epoch = int(time.mktime(time.strptime(t_part, "%d/%b/%Y:%H:%M:%S")))
+                except Exception:
+                    epoch = int(time.time())
+                threat = _classify_request(status, path, ua)
+                events.append({
+                    "epoch": epoch,
+                    "ts": ts_str.split(" ")[0].split(":", 1)[1] if ":" in ts_str else ts_str,
+                    "domain": dom,
+                    "ip": ip,
+                    "method": method,
+                    "path": path[:120],
+                    "status": status,
+                    "bytes": size_b,
+                    "ua": ua[:95],
+                    "threat": threat,
+                })
+        except Exception:
+            continue
+
+    events.sort(key=lambda x: x["epoch"], reverse=True)
+    events = events[:int(limit)]
+
+    unique_ips = list(dict.fromkeys(e["ip"] for e in events))
+    geo_map = _resolve_geoip_batch(unique_ips)
+
+    blocked_403 = 0
+    allowed_200 = 0
+    errors_5xx = 0
+    country_counts = {}
+    ip_counts = {}
+    for e in events:
+        g = geo_map.get(e["ip"], {"cc": "??", "country": "Unknown", "lat": 0.0, "lon": 0.0})
+        e["cc"] = g.get("cc", "??")
+        e["country"] = g.get("country", "Unknown")
+        e["lat"] = g.get("lat", 0.0)
+        e["lon"] = g.get("lon", 0.0)
+        if e["status"] == 403:
+            blocked_403 += 1
+            country_counts[e["cc"]] = country_counts.get(e["cc"], 0) + 1
+            ip_counts[e["ip"]] = ip_counts.get(e["ip"], 0) + 1
+        elif 200 <= e["status"] < 400:
+            allowed_200 += 1
+        elif e["status"] >= 500:
+            errors_5xx += 1
+
+    try:
+        l1, l5, l15 = os.getloadavg()
+        load_str = f"{l1:.2f} / {l5:.2f} / {l15:.2f}"
+    except Exception:
+        load_str = "0.00"
+
+    lsphp_cnt = run_cmd("pgrep -c lsphp 2>/dev/null || echo 0").strip()
+    top_countries = sorted(country_counts.items(), key=lambda x: x[1], reverse=True)[:6]
+    top_ips = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:6]
+
+    return {
+        "status": 1,
+        "version": "4.2.0",
+        "server_time": time.strftime("%H:%M:%S"),
+        "domains": domains,
+        "server_coords": {"lat": 50.11, "lon": 8.68, "label": "SERVER (EU)"},
+        "summary": {
+            "total": len(events),
+            "blocked_403": blocked_403,
+            "allowed_200": allowed_200,
+            "errors_5xx": errors_5xx,
+            "load_avg": load_str,
+            "active_lsphp": int(lsphp_cnt) if lsphp_cnt.isdigit() else 0,
+            "top_countries": [{"cc": k, "count": v} for k, v in top_countries],
+            "top_ips": [{"ip": k, "count": v} for k, v in top_ips],
+        },
+        "events": events,
+    }
+
+def soc_ban_ip(ip):
+    ip = str(ip or "").strip()
+    if not re.match(r"^[0-9a-fA-F\.:]{7,45}$", ip) or ip.startswith("127."):
+        return {"status": 0, "message": "Gecersiz IP adresi."}
+    out = run_cmd(f"fail2ban-client set cyberpanel-aibot banip {shlex.quote(ip)} 2>&1").strip()
+    append_event("SOC_BAN", "WARNING", f"IP Banlandi: {ip}", f"Canli SOC ekranindan manuel ban: {out}", "Fail2Ban")
+    return {"status": 1, "message": f"{ip} Fail2Ban (cyberpanel-aibot) ile banlandi."}
 
 if __name__ == "__main__":
     if "--cron" in sys.argv:
@@ -1096,34 +1322,38 @@ if __name__ == "__main__":
             print(json.dumps(get_dashboard_status()))
         elif action == "scan":
             print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "scan": scan_server()}))
         elif action == "remediate":
             print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "result": remediate_threats()}))
         elif action == "cpuguard":
             print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "result": enforce_cpu_guard()}))
         elif action == "save_config":
             print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "config": save_config(payload.get("config", {}))}))
         elif action == "ai_bot_apply":
-            print(json.dumps({"status": 1, "version": "4.0.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield(payload.get("config", {}))}))
+            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield(payload.get("config", {}))}))
         elif action == "ai_bot_remove":
-            print(json.dumps({"status": 1, "version": "4.0.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield({"ai_bot_shield_enabled": False})}))
+            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "result": apply_ai_bot_shield({"ai_bot_shield_enabled": False})}))
         elif action == "ai_bot_scan":
-            print(json.dumps({"status": 1, "version": "4.0.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "ai_bot": analyze_ai_bot_traffic(force=True)}))
+            print(json.dumps({"status": 1, "version": "4.2.0", "developer": "Tayfun Taşkın", "developer_url": "https://tayfuntaskin.com.tr", "ai_bot": analyze_ai_bot_traffic(force=True)}))
+        elif action == "live_traffic_feed":
+            print(json.dumps(get_live_traffic_feed(payload.get("domain", "ALL"), int(payload.get("limit", 65)))))
+        elif action == "soc_ban_ip":
+            print(json.dumps(soc_ban_ip(payload.get("ip", ""))))
         elif action == "ai_bot_unban":
             print(json.dumps(unban_ai_bot_ip(payload.get("ip", ""))))
         elif action == "proc_action":
@@ -1135,7 +1365,7 @@ if __name__ == "__main__":
                 run_cmd(f"renice -n 19 -p {pid} >/dev/null 2>&1; ionice -c 3 -p {pid} >/dev/null 2>&1")
                 append_event("MANUAL", "INFO", f"PID {pid} Yavaslatildi", f"Kullanici mudahalesi ile PID {pid} nice +19 yapildi.", "Renice +19")
                 print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "message": f"PID {pid} dusuk oncelige (Nice +19) cekildi."}))
@@ -1143,7 +1373,7 @@ if __name__ == "__main__":
                 os.kill(pid, signal.SIGKILL)
                 append_event("MANUAL", "WARNING", f"PID {pid} Sonlandirildi", f"Kullanici mudahalesi ile PID {pid} olduruldu.", "SIGKILL")
                 print(json.dumps({"status": 1,
-        "version": "4.0.0",
+        "version": "4.2.0",
         "developer": "Tayfun Taşkın",
         "developer_url": "https://tayfuntaskin.com.tr",
         "fim": check_file_integrity(), "message": f"PID {pid} basariyla sonlandirildi."}))

@@ -1,6 +1,399 @@
 {% extends "baseTemplate/index.html" %}
 {% load i18n %}
-{% block title %}Güvenlik Kalkanı & CPU Koruyucu - CyberPanel{% endblock %}
+{% block title %}Güvenlik Kalkanı & CPU Koruyucu - CyberPanel
+<!-- === ON-DEMAND LIVE ATTACK & TRAFFIC SOC OVERLAY (v4.2.0) === -->
+<style>
+#sgSocOverlay {
+  position: fixed; inset: 0; z-index: 99999;
+  background: #070a12; color: #e2e8f0;
+  display: none; flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#sgSocOverlay.is-open { display: flex; }
+.soc-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 18px; background: #0d1322; border-bottom: 1px solid rgba(248,156,129,0.22);
+}
+.soc-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #fff; }
+.soc-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: socPulse 1.5s infinite; }
+@keyframes socPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.soc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.soc-btn {
+  padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.25);
+  background: rgba(30,41,59,0.75); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.soc-btn:hover { border-color: #F89C81; color: #fff; }
+.soc-btn.active { background: #F89C81; color: #111827; border-color: #F89C81; }
+.soc-btn-close { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+.soc-select {
+  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.28);
+  background: #111827; color: #f8fafc; font-size: 12px;
+}
+.soc-kpi-strip {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  padding: 10px 18px; background: #0a0f1c; border-bottom: 1px solid rgba(148,163,184,0.12);
+}
+.soc-kpi {
+  padding: 8px 12px; border-radius: 9px; background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.14);
+}
+.soc-kpi small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+.soc-kpi strong { display: block; font-size: 17px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.soc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; overflow: hidden; }
+#sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1.15fr 1fr; }
+.soc-map-pane { position: relative; background: radial-gradient(circle at 55% 45%, #121c33 0%, #070a12 78%); overflow: hidden; display: none; }
+#sgSocOverlay[data-mode="map"] .soc-map-pane,
+#sgSocOverlay[data-mode="hybrid"] .soc-map-pane { display: block; }
+#sgSocCanvas { width: 100%; height: 100%; display: block; }
+.soc-map-hud {
+  position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px;
+  pointer-events: none;
+}
+.soc-map-pill {
+  padding: 5px 10px; border-radius: 999px; background: rgba(7,10,18,0.82);
+  border: 1px solid rgba(248,156,129,0.28); font-size: 11px; color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.soc-cli-pane {
+  display: none; flex-direction: column; background: #05080f;
+  border-left: 1px solid rgba(148,163,184,0.16); min-height: 0;
+}
+#sgSocOverlay[data-mode="cli"] .soc-cli-pane,
+#sgSocOverlay[data-mode="hybrid"] .soc-cli-pane { display: flex; }
+.soc-cli-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 14px; background: #0b1120; border-bottom: 1px solid rgba(148,163,184,0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #34d399;
+}
+.soc-cli-log {
+  flex: 1; overflow-y: auto; padding: 10px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.58;
+}
+.soc-line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+  padding: 3px 6px; border-bottom: 1px solid rgba(30,41,59,0.55);
+}
+.soc-line:hover { background: rgba(30,41,59,0.45); }
+.soc-st-403 { color: #f87171; font-weight: 800; }
+.soc-st-200 { color: #34d399; font-weight: 700; }
+.soc-st-5xx { color: #fbbf24; font-weight: 800; }
+.soc-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+.soc-tag-threat { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+.soc-tag-ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+.soc-ban-mini {
+  margin-left: auto; padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(239,68,68,0.45);
+  background: rgba(239,68,68,0.15); color: #fca5a5; font-size: 10px; cursor: pointer;
+}
+.soc-ban-mini:hover { background: #ef4444; color: #fff; }
+@media (max-width: 980px) {
+  #sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .soc-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<div id="sgSocOverlay" data-mode="hybrid" aria-hidden="true">
+  <div class="soc-topbar">
+    <div class="soc-brand">
+      <span class="soc-live-dot" id="socLiveDot"></span>
+      <span>CYBERPANEL SHIELD v4.2 · CANLI SOC İZLEME</span>
+      <span id="socClock" style="font-family:monospace;font-size:12px;color:#94a3b8;">--:--:--</span>
+    </div>
+    <div class="soc-controls">
+      <button type="button" class="soc-btn" data-soc-mode="map" onclick="sgSocSetMode('map')">🌍 Dünya Haritası</button>
+      <button type="button" class="soc-btn" data-soc-mode="cli" onclick="sgSocSetMode('cli')">💻 Komut Satırı (CLI)</button>
+      <button type="button" class="soc-btn active" data-soc-mode="hybrid" onclick="sgSocSetMode('hybrid')">📊 Hibrit SOC</button>
+      <select id="socDomainSelect" class="soc-select" onchange="sgSocPollNow()">
+        <option value="ALL">Tüm Siteler</option>
+      </select>
+      <select id="socFilterSelect" class="soc-select" onchange="sgSocRenderCli()">
+        <option value="ALL">Tüm Trafik</option>
+        <option value="403">Sadece Engellenenler (403)</option>
+        <option value="THREAT">Sadece AI &amp; Botnet</option>
+      </select>
+      <button type="button" class="soc-btn" id="socPauseBtn" onclick="sgSocTogglePause()">⏸ Duraklat</button>
+      <button type="button" class="soc-btn soc-btn-close" onclick="sgSocClose()">✕ Kapat (ESC)</button>
+    </div>
+  </div>
+
+  <div class="soc-kpi-strip">
+    <div class="soc-kpi"><small>Engellenen Saldırı (403)</small><strong id="socKpi403" style="color:#f87171;">0</strong></div>
+    <div class="soc-kpi"><small>İzin Verilen (200 OK)</small><strong id="socKpi200" style="color:#34d399;">0</strong></div>
+    <div class="soc-kpi"><small>Sunucu Load Avg</small><strong id="socKpiLoad" style="color:#60a5fa;">-</strong></div>
+    <div class="soc-kpi"><small>Aktif LSPHP</small><strong id="socKpiPhp" style="color:#F89C81;">0</strong></div>
+    <div class="soc-kpi"><small>En Çok Saldıran Ülkeler</small><strong id="socKpiCountries" style="font-size:13px;color:#e2e8f0;">-</strong></div>
+  </div>
+
+  <div class="soc-body">
+    <div class="soc-map-pane">
+      <canvas id="sgSocCanvas"></canvas>
+      <div class="soc-map-hud">
+        <span class="soc-map-pill"><span style="color:#f87171;">●</span> 403 Engellenen Bot / Flood</span>
+        <span class="soc-map-pill"><span style="color:#34d399;">●</span> 200 Gerçek Trafik</span>
+        <span class="soc-map-pill"><span style="color:#F89C81;">◉</span> Hedef Sunucu (EU)</span>
+      </div>
+    </div>
+
+    <div class="soc-cli-pane">
+      <div class="soc-cli-header">
+        <span>root@cyberpanel-shield:~# tail -f /home/*/logs/*.access_log --shield-v4.2</span>
+        <span id="socStreamStatus" style="color:#F89C81;">CANLI AKIŞ (2.5s)</span>
+      </div>
+      <div class="soc-cli-log" id="socCliLog">
+        <div style="color:#64748b;">Canlı sunucu telemetrisi bağlanıyor...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  let socOpen = false;
+  let socPaused = false;
+  let socTimer = null;
+  let socAnimId = null;
+  let socLastEvents = [];
+  let socArcs = [];
+  let socServerCoords = { lat: 50.11, lon: 8.68 };
+  let socDomainsPopulated = false;
+
+  // Lightweight continent vector polygons (lon, lat pairs) for zero-CDN world map
+  const WORLD_POLYS = [
+    // North America
+    [[-168,65],[-140,70],[-95,70],[-60,47],[-80,25],[-98,18],[-118,32],[-125,49],[-150,60]],
+    // South America
+    [[-80,10],[-60,8],[-35,-6],[-40,-22],[-58,-38],[-68,-54],[-75,-45],[-78,-5]],
+    // Europe
+    [[-10,36],[0,43],[4,52],[10,58],[28,70],[42,66],[40,46],[28,41],[14,40],[4,42]],
+    // Africa
+    [[-17,15],[10,37],[32,31],[43,12],[51,11],[40,-15],[20,-35],[12,-18],[8,4],[-15,10]],
+    // Asia
+    [[28,41],[42,66],[95,73],[142,68],[170,64],[145,42],[122,31],[108,18],[102,2],[96,16],[77,8],[66,25],[48,30],[35,36]],
+    // Australia
+    [[114,-22],[130,-12],[142,-12],[153,-28],[146,-38],[132,-32],[115,-34]],
+  ];
+
+  function project(lon, lat, w, h) {
+    const x = ((lon + 180) / 360) * w;
+    const y = ((90 - lat) / 180) * h;
+    return [x, y];
+  }
+
+  function resizeCanvas() {
+    const c = document.getElementById('sgSocCanvas');
+    if (!c || !c.parentElement) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.parentElement.clientWidth || 600;
+    const h = c.parentElement.clientHeight || 400;
+    c.width = Math.floor(w * dpr);
+    c.height = Math.floor(h * dpr);
+    const ctx = c.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawMapLoop() {
+    if (!socOpen) return;
+    const c = document.getElementById('sgSocCanvas');
+    const mode = document.getElementById('sgSocOverlay').getAttribute('data-mode');
+    if (c && (mode === 'map' || mode === 'hybrid')) {
+      const ctx = c.getContext('2d');
+      const w = c.parentElement.clientWidth || 600;
+      const h = c.parentElement.clientHeight || 400;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle radar grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      // Draw continents
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+      ctx.strokeStyle = 'rgba(248, 156, 129, 0.25)';
+      ctx.lineWidth = 1.1;
+      for (const poly of WORLD_POLYS) {
+        ctx.beginPath();
+        poly.forEach((pt, idx) => {
+          const [px, py] = project(pt[0], pt[1], w, h);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Target server beacon
+      const [sx, sy] = project(socServerCoords.lon, socServerCoords.lat, w, h);
+      const pulseR = 6 + ((Date.now() / 45) % 18);
+      ctx.strokeStyle = 'rgba(248, 156, 129, ' + (1 - (pulseR - 6) / 18).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(sx, sy, pulseR, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#F89C81';
+      ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Animated attack & traffic arcs
+      for (let i = socArcs.length - 1; i >= 0; i--) {
+        const a = socArcs[i];
+        a.p += a.speed;
+        if (a.p > 1.35) { socArcs.splice(i, 1); continue; }
+        const [x1, y1] = project(a.lon, a.lat, w, h);
+        const mx = (x1 + sx) / 2;
+        const my = Math.min(y1, sy) - Math.max(35, Math.hypot(sx - x1, sy - y1) * 0.25);
+        const t = Math.min(1, a.p);
+        const alpha = a.p > 1 ? Math.max(0, 1 - (a.p - 1) / 0.35) : 0.85;
+        const color = a.status === 403 ? `rgba(248,113,113,${alpha.toFixed(2)})`
+                    : (a.status >= 500 ? `rgba(251,191,36,${alpha.toFixed(2)})` : `rgba(52,211,153,${(alpha * 0.65).toFixed(2)})`);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = a.status === 403 ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, sx, sy);
+        ctx.stroke();
+
+        // Moving projectile dot along quadratic curve
+        const qx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * sx;
+        const qy = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * sy;
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(qx, qy, a.status === 403 ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
+
+        // Source dot + CC label
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, Math.PI * 2); ctx.fill();
+        if (a.cc && a.status === 403) {
+          ctx.font = '10px monospace';
+          ctx.fillText(a.cc, x1 + 5, y1 - 4);
+        }
+      }
+    }
+    socAnimId = requestAnimationFrame(drawMapLoop);
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  window.sgSocRenderCli = function () {
+    const box = document.getElementById('socCliLog');
+    if (!box) return;
+    const filt = (document.getElementById('socFilterSelect') || {}).value || 'ALL';
+    const rows = socLastEvents.filter(e => {
+      if (filt === '403') return e.status === 403;
+      if (filt === 'THREAT') return e.threat === 'AI_BOT' || e.threat === 'FACETED_FLOOD' || e.threat === 'SPOOFED_BOTNET';
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = '<div style="color:#64748b;padding:12px;">Seçili filtreye uyan yeni olay bekleniyor...</div>';
+      return;
+    }
+    box.innerHTML = rows.map(e => {
+      const stCls = e.status === 403 ? 'soc-st-403' : (e.status >= 500 ? 'soc-st-5xx' : 'soc-st-200');
+      const tagCls = e.status === 403 ? 'soc-tag soc-tag-threat' : 'soc-tag soc-tag-ok';
+      const banBtn = e.status === 403 ? `<button type="button" class="soc-ban-mini" onclick="sgSocBanIp('${escHtml(e.ip)}')">BAN</button>` : '';
+      return `<div class="soc-line">
+        <span style="color:#64748b;">[${escHtml(e.ts)}]</span>
+        <span class="${stCls}">${e.status}</span>
+        <span class="${tagCls}">${escHtml(e.threat)}</span>
+        <span style="color:#93c5fd;">${escHtml(e.domain)}</span>
+        <span style="color:#F89C81;">${escHtml(e.ip)} <small style="color:#94a3b8;">(${escHtml(e.cc)})</small></span>
+        <span style="color:#e2e8f0;word-break:break-all;">${escHtml(e.method)} ${escHtml(e.path)}</span>
+        ${banBtn}
+      </div>`;
+    }).join('');
+  };
+
+  window.sgSocPollNow = async function () {
+    if (!socOpen || socPaused) return;
+    const dom = (document.getElementById('socDomainSelect') || {}).value || 'ALL';
+    try {
+      const res = await sgApiCall('/firewall/securityShieldApi', { action: 'live_traffic_feed', domain: dom, limit: 65 });
+      if (!res || !res.status) return;
+      if (res.server_coords) socServerCoords = res.server_coords;
+      document.getElementById('socClock').textContent = res.server_time || '';
+      const sum = res.summary || {};
+      document.getElementById('socKpi403').textContent = sum.blocked_403 ?? 0;
+      document.getElementById('socKpi200').textContent = sum.allowed_200 ?? 0;
+      document.getElementById('socKpiLoad').textContent = sum.load_avg || '-';
+      document.getElementById('socKpiPhp').textContent = sum.active_lsphp ?? 0;
+      document.getElementById('socKpiCountries').textContent = (sum.top_countries || []).map(c => c.cc + ':' + c.count).join(' · ') || 'Temiz';
+
+      if (!socDomainsPopulated && Array.isArray(res.domains)) {
+        const sel = document.getElementById('socDomainSelect');
+        res.domains.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d; opt.textContent = d;
+          sel.appendChild(opt);
+        });
+        socDomainsPopulated = true;
+      }
+
+      socLastEvents = res.events || [];
+      window.sgSocRenderCli();
+
+      // Spawn animated arcs for recent events (limit 24 active arcs for 60fps smoothness)
+      const slice = socLastEvents.slice(0, 18);
+      slice.forEach((ev, idx) => {
+        if (socArcs.length < 32 && (ev.lat || ev.lon)) {
+          socArcs.push({
+            lat: ev.lat, lon: ev.lon, cc: ev.cc, status: ev.status,
+            p: -(idx * 0.04), speed: ev.status === 403 ? 0.018 : 0.012
+          });
+        }
+      });
+    } catch (err) {
+      document.getElementById('socStreamStatus').textContent = 'BAĞLANTI YENİLENİYOR...';
+    }
+  };
+
+  window.sgSocSetMode = function (mode) {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.setAttribute('data-mode', mode);
+    ov.querySelectorAll('[data-soc-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-soc-mode') === mode));
+    setTimeout(resizeCanvas, 30);
+  };
+
+  window.sgSocTogglePause = function () {
+    socPaused = !socPaused;
+    document.getElementById('socPauseBtn').textContent = socPaused ? '▶ Devam Et' : '⏸ Duraklat';
+    document.getElementById('socStreamStatus').textContent = socPaused ? 'DURAKLATILDI' : 'CANLI AKIŞ (2.5s)';
+    if (!socPaused) window.sgSocPollNow();
+  };
+
+  window.sgSocBanIp = async function (ip) {
+    if (!confirm(ip + ' adresini Fail2Ban (cyberpanel-aibot) ile banlamak istiyor musunuz?')) return;
+    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'soc_ban_ip', ip: ip });
+    alert((res && res.message) ? res.message : 'İşlem tamamlandı.');
+  };
+
+  window.sgSocOpen = function (mode) {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.classList.add('is-open');
+    ov.setAttribute('aria-hidden', 'false');
+    socOpen = true;
+    socPaused = false;
+    document.getElementById('socPauseBtn').textContent = '⏸ Duraklat';
+    window.sgSocSetMode(mode || 'hybrid');
+    resizeCanvas();
+    window.sgSocPollNow();
+    if (socTimer) clearInterval(socTimer);
+    socTimer = setInterval(window.sgSocPollNow, 2500);
+    if (socAnimId) cancelAnimationFrame(socAnimId);
+    socAnimId = requestAnimationFrame(drawMapLoop);
+  };
+
+  window.sgSocClose = function () {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.classList.remove('is-open');
+    ov.setAttribute('aria-hidden', 'true');
+    socOpen = false;
+    if (socTimer) { clearInterval(socTimer); socTimer = null; }
+    if (socAnimId) { cancelAnimationFrame(socAnimId); socAnimId = null; }
+  };
+
+  window.addEventListener('resize', () => { if (socOpen) resizeCanvas(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && socOpen) window.sgSocClose(); });
+})();
+</script>
+{% endblock %}
 
 {% block content %}
 <style>
@@ -62,7 +455,7 @@
             <h2><i class="fas fa-shield-virus" style="color:#38bdf8;"></i> Güvenlik Kalkanı & CPU Koruyucu (Security Shield)</h2>
             <p>Gerçek zamanlı Rootkit / Backdoor taraması, otomatik zararlı imhası, 3 dakikalık rutin Cron denetimi ve %100 CPU kilitlenme önleyici.</p>
             <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;color:#34d399;">
-                <i class="fas fa-code"></i> Geliştirici: <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Tayfun Taşkın (tayfuntaskin.com.tr)</a> — Sürüm v4.1
+                <i class="fas fa-code"></i> Geliştirici: <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Tayfun Taşkın (tayfuntaskin.com.tr)</a> — Sürüm v4.2
             </div>
         </div>
         <div class="sg-actions">
@@ -79,6 +472,22 @@
     </div>
 
     <div id="sgAlert" class="sg-alert-banner"></div>
+
+    <!-- On-Demand Live SOC Monitor Launch Bar (v4.2.0) -->
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#31102f 100%);border:1px solid rgba(248,156,129,0.35);color:#f8fafc;box-shadow:0 10px 28px rgba(15,23,42,0.22);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="width:11px;height:11px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,0.28),0 0 12px #ef4444;display:inline-block;"></span>
+        <div>
+          <strong style="font-size:14.5px;display:block;color:#fff;">Canlı Saldırı &amp; Trafik İzleme Merkezi (SOC v4.2)</strong>
+          <span style="font-size:12px;color:#cbd5e1;">Yalnızca siz açtığınızda çalışır (sıfır arka plan CPU yükü) · Dünya Haritası, Komut Satırı (CLI) ve Hibrit mod.</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="sg-btn" style="background:#ef4444;color:#fff;border:none;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;" onclick="sgSocOpen('map')"><i class="fas fa-earth-europe"></i> Dünya Haritası</button>
+        <button type="button" class="sg-btn" style="background:#0f766e;color:#fff;border:none;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;" onclick="sgSocOpen('cli')"><i class="fas fa-terminal"></i> Komut Satırı (CLI)</button>
+        <button type="button" class="sg-btn" style="background:#F89C81;color:#16141a;border:none;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;" onclick="sgSocOpen('hybrid')"><i class="fas fa-columns"></i> Hibrit SOC</button>
+      </div>
+    </div>
 
     <!-- 4 Status Cards -->
     <div class="sg-grid-4">
@@ -271,10 +680,10 @@
     </div>
 
 
-    <!-- AI Bot Blocker & Traffic Reducer (v4.1) -->
+    <!-- AI Bot Blocker & Traffic Reducer (v4.2) -->
     <div class="sg-card" style="margin-top:20px;border:1.5px solid #0ea5e9;">
         <div class="sg-section-title">
-            <span><i class="fas fa-robot" style="color:#0ea5e9;margin-right:6px;"></i> Yapay Zeka (AI) Bot Engelleyici &amp; Trafik Azaltıcı (v4.1)</span>
+            <span><i class="fas fa-robot" style="color:#0ea5e9;margin-right:6px;"></i> Yapay Zeka (AI) Bot Engelleyici &amp; Trafik Azaltıcı (v4.2)</span>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <span id="aiShieldStatusBadge" class="sg-badge sg-badge-ok">Yükleniyor...</span>
                 <button class="sg-btn sg-btn-primary" style="padding:6px 12px;font-size:12px;" id="btnAiScan" onclick="sgAiScan()">
@@ -453,7 +862,7 @@
         <div style="display:flex;align-items:center;gap:12px;">
             <div style="width:40px;height:40px;border-radius:10px;background:#10b981;color:#052e16;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;">TT.</div>
             <div>
-                <div style="font-weight:800;font-size:14.5px;color:#fff;">CyberPanel Security Shield & CPU Guard & AI Bot Shield v4.1</div>
+                <div style="font-weight:800;font-size:14.5px;color:#fff;">CyberPanel Security Shield & CPU Guard & AI Bot Shield v4.2</div>
                 <div style="font-size:12.5px;color:#94a3b8;">Mimari & Geliştirici: <strong style="color:#34d399;">Tayfun Taşkın</strong> — <a href="https://tayfuntaskin.com.tr" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:none;">https://tayfuntaskin.com.tr</a></div>
             </div>
         </div>
@@ -841,5 +1250,398 @@ document.addEventListener('DOMContentLoaded', () => {
     sgLoadStatus(false);
     setInterval(sgLoadStatus, 15000);
 });
+</script>
+
+<!-- === ON-DEMAND LIVE ATTACK & TRAFFIC SOC OVERLAY (v4.2.0) === -->
+<style>
+#sgSocOverlay {
+  position: fixed; inset: 0; z-index: 99999;
+  background: #070a12; color: #e2e8f0;
+  display: none; flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#sgSocOverlay.is-open { display: flex; }
+.soc-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 18px; background: #0d1322; border-bottom: 1px solid rgba(248,156,129,0.22);
+}
+.soc-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #fff; }
+.soc-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: socPulse 1.5s infinite; }
+@keyframes socPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.soc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.soc-btn {
+  padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.25);
+  background: rgba(30,41,59,0.75); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.soc-btn:hover { border-color: #F89C81; color: #fff; }
+.soc-btn.active { background: #F89C81; color: #111827; border-color: #F89C81; }
+.soc-btn-close { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+.soc-select {
+  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.28);
+  background: #111827; color: #f8fafc; font-size: 12px;
+}
+.soc-kpi-strip {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  padding: 10px 18px; background: #0a0f1c; border-bottom: 1px solid rgba(148,163,184,0.12);
+}
+.soc-kpi {
+  padding: 8px 12px; border-radius: 9px; background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.14);
+}
+.soc-kpi small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+.soc-kpi strong { display: block; font-size: 17px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.soc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; overflow: hidden; }
+#sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1.15fr 1fr; }
+.soc-map-pane { position: relative; background: radial-gradient(circle at 55% 45%, #121c33 0%, #070a12 78%); overflow: hidden; display: none; }
+#sgSocOverlay[data-mode="map"] .soc-map-pane,
+#sgSocOverlay[data-mode="hybrid"] .soc-map-pane { display: block; }
+#sgSocCanvas { width: 100%; height: 100%; display: block; }
+.soc-map-hud {
+  position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px;
+  pointer-events: none;
+}
+.soc-map-pill {
+  padding: 5px 10px; border-radius: 999px; background: rgba(7,10,18,0.82);
+  border: 1px solid rgba(248,156,129,0.28); font-size: 11px; color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.soc-cli-pane {
+  display: none; flex-direction: column; background: #05080f;
+  border-left: 1px solid rgba(148,163,184,0.16); min-height: 0;
+}
+#sgSocOverlay[data-mode="cli"] .soc-cli-pane,
+#sgSocOverlay[data-mode="hybrid"] .soc-cli-pane { display: flex; }
+.soc-cli-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 14px; background: #0b1120; border-bottom: 1px solid rgba(148,163,184,0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #34d399;
+}
+.soc-cli-log {
+  flex: 1; overflow-y: auto; padding: 10px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.58;
+}
+.soc-line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+  padding: 3px 6px; border-bottom: 1px solid rgba(30,41,59,0.55);
+}
+.soc-line:hover { background: rgba(30,41,59,0.45); }
+.soc-st-403 { color: #f87171; font-weight: 800; }
+.soc-st-200 { color: #34d399; font-weight: 700; }
+.soc-st-5xx { color: #fbbf24; font-weight: 800; }
+.soc-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+.soc-tag-threat { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+.soc-tag-ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+.soc-ban-mini {
+  margin-left: auto; padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(239,68,68,0.45);
+  background: rgba(239,68,68,0.15); color: #fca5a5; font-size: 10px; cursor: pointer;
+}
+.soc-ban-mini:hover { background: #ef4444; color: #fff; }
+@media (max-width: 980px) {
+  #sgSocOverlay[data-mode="hybrid"] .soc-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .soc-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<div id="sgSocOverlay" data-mode="hybrid" aria-hidden="true">
+  <div class="soc-topbar">
+    <div class="soc-brand">
+      <span class="soc-live-dot" id="socLiveDot"></span>
+      <span>CYBERPANEL SHIELD v4.2 · CANLI SOC İZLEME</span>
+      <span id="socClock" style="font-family:monospace;font-size:12px;color:#94a3b8;">--:--:--</span>
+    </div>
+    <div class="soc-controls">
+      <button type="button" class="soc-btn" data-soc-mode="map" onclick="sgSocSetMode('map')">🌍 Dünya Haritası</button>
+      <button type="button" class="soc-btn" data-soc-mode="cli" onclick="sgSocSetMode('cli')">💻 Komut Satırı (CLI)</button>
+      <button type="button" class="soc-btn active" data-soc-mode="hybrid" onclick="sgSocSetMode('hybrid')">📊 Hibrit SOC</button>
+      <select id="socDomainSelect" class="soc-select" onchange="sgSocPollNow()">
+        <option value="ALL">Tüm Siteler</option>
+      </select>
+      <select id="socFilterSelect" class="soc-select" onchange="sgSocRenderCli()">
+        <option value="ALL">Tüm Trafik</option>
+        <option value="403">Sadece Engellenenler (403)</option>
+        <option value="THREAT">Sadece AI &amp; Botnet</option>
+      </select>
+      <button type="button" class="soc-btn" id="socPauseBtn" onclick="sgSocTogglePause()">⏸ Duraklat</button>
+      <button type="button" class="soc-btn soc-btn-close" onclick="sgSocClose()">✕ Kapat (ESC)</button>
+    </div>
+  </div>
+
+  <div class="soc-kpi-strip">
+    <div class="soc-kpi"><small>Engellenen Saldırı (403)</small><strong id="socKpi403" style="color:#f87171;">0</strong></div>
+    <div class="soc-kpi"><small>İzin Verilen (200 OK)</small><strong id="socKpi200" style="color:#34d399;">0</strong></div>
+    <div class="soc-kpi"><small>Sunucu Load Avg</small><strong id="socKpiLoad" style="color:#60a5fa;">-</strong></div>
+    <div class="soc-kpi"><small>Aktif LSPHP</small><strong id="socKpiPhp" style="color:#F89C81;">0</strong></div>
+    <div class="soc-kpi"><small>En Çok Saldıran Ülkeler</small><strong id="socKpiCountries" style="font-size:13px;color:#e2e8f0;">-</strong></div>
+  </div>
+
+  <div class="soc-body">
+    <div class="soc-map-pane">
+      <canvas id="sgSocCanvas"></canvas>
+      <div class="soc-map-hud">
+        <span class="soc-map-pill"><span style="color:#f87171;">●</span> 403 Engellenen Bot / Flood</span>
+        <span class="soc-map-pill"><span style="color:#34d399;">●</span> 200 Gerçek Trafik</span>
+        <span class="soc-map-pill"><span style="color:#F89C81;">◉</span> Hedef Sunucu (EU)</span>
+      </div>
+    </div>
+
+    <div class="soc-cli-pane">
+      <div class="soc-cli-header">
+        <span>root@cyberpanel-shield:~# tail -f /home/*/logs/*.access_log --shield-v4.2</span>
+        <span id="socStreamStatus" style="color:#F89C81;">CANLI AKIŞ (2.5s)</span>
+      </div>
+      <div class="soc-cli-log" id="socCliLog">
+        <div style="color:#64748b;">Canlı sunucu telemetrisi bağlanıyor...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  let socOpen = false;
+  let socPaused = false;
+  let socTimer = null;
+  let socAnimId = null;
+  let socLastEvents = [];
+  let socArcs = [];
+  let socServerCoords = { lat: 50.11, lon: 8.68 };
+  let socDomainsPopulated = false;
+
+  // Lightweight continent vector polygons (lon, lat pairs) for zero-CDN world map
+  const WORLD_POLYS = [
+    // North America
+    [[-168,65],[-140,70],[-95,70],[-60,47],[-80,25],[-98,18],[-118,32],[-125,49],[-150,60]],
+    // South America
+    [[-80,10],[-60,8],[-35,-6],[-40,-22],[-58,-38],[-68,-54],[-75,-45],[-78,-5]],
+    // Europe
+    [[-10,36],[0,43],[4,52],[10,58],[28,70],[42,66],[40,46],[28,41],[14,40],[4,42]],
+    // Africa
+    [[-17,15],[10,37],[32,31],[43,12],[51,11],[40,-15],[20,-35],[12,-18],[8,4],[-15,10]],
+    // Asia
+    [[28,41],[42,66],[95,73],[142,68],[170,64],[145,42],[122,31],[108,18],[102,2],[96,16],[77,8],[66,25],[48,30],[35,36]],
+    // Australia
+    [[114,-22],[130,-12],[142,-12],[153,-28],[146,-38],[132,-32],[115,-34]],
+  ];
+
+  function project(lon, lat, w, h) {
+    const x = ((lon + 180) / 360) * w;
+    const y = ((90 - lat) / 180) * h;
+    return [x, y];
+  }
+
+  function resizeCanvas() {
+    const c = document.getElementById('sgSocCanvas');
+    if (!c || !c.parentElement) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.parentElement.clientWidth || 600;
+    const h = c.parentElement.clientHeight || 400;
+    c.width = Math.floor(w * dpr);
+    c.height = Math.floor(h * dpr);
+    const ctx = c.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawMapLoop() {
+    if (!socOpen) return;
+    const c = document.getElementById('sgSocCanvas');
+    const mode = document.getElementById('sgSocOverlay').getAttribute('data-mode');
+    if (c && (mode === 'map' || mode === 'hybrid')) {
+      const ctx = c.getContext('2d');
+      const w = c.parentElement.clientWidth || 600;
+      const h = c.parentElement.clientHeight || 400;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle radar grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      // Draw continents
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+      ctx.strokeStyle = 'rgba(248, 156, 129, 0.25)';
+      ctx.lineWidth = 1.1;
+      for (const poly of WORLD_POLYS) {
+        ctx.beginPath();
+        poly.forEach((pt, idx) => {
+          const [px, py] = project(pt[0], pt[1], w, h);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Target server beacon
+      const [sx, sy] = project(socServerCoords.lon, socServerCoords.lat, w, h);
+      const pulseR = 6 + ((Date.now() / 45) % 18);
+      ctx.strokeStyle = 'rgba(248, 156, 129, ' + (1 - (pulseR - 6) / 18).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(sx, sy, pulseR, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#F89C81';
+      ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Animated attack & traffic arcs
+      for (let i = socArcs.length - 1; i >= 0; i--) {
+        const a = socArcs[i];
+        a.p += a.speed;
+        if (a.p > 1.35) { socArcs.splice(i, 1); continue; }
+        const [x1, y1] = project(a.lon, a.lat, w, h);
+        const mx = (x1 + sx) / 2;
+        const my = Math.min(y1, sy) - Math.max(35, Math.hypot(sx - x1, sy - y1) * 0.25);
+        const t = Math.min(1, a.p);
+        const alpha = a.p > 1 ? Math.max(0, 1 - (a.p - 1) / 0.35) : 0.85;
+        const color = a.status === 403 ? `rgba(248,113,113,${alpha.toFixed(2)})`
+                    : (a.status >= 500 ? `rgba(251,191,36,${alpha.toFixed(2)})` : `rgba(52,211,153,${(alpha * 0.65).toFixed(2)})`);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = a.status === 403 ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, sx, sy);
+        ctx.stroke();
+
+        // Moving projectile dot along quadratic curve
+        const qx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * sx;
+        const qy = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * sy;
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(qx, qy, a.status === 403 ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
+
+        // Source dot + CC label
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, Math.PI * 2); ctx.fill();
+        if (a.cc && a.status === 403) {
+          ctx.font = '10px monospace';
+          ctx.fillText(a.cc, x1 + 5, y1 - 4);
+        }
+      }
+    }
+    socAnimId = requestAnimationFrame(drawMapLoop);
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  window.sgSocRenderCli = function () {
+    const box = document.getElementById('socCliLog');
+    if (!box) return;
+    const filt = (document.getElementById('socFilterSelect') || {}).value || 'ALL';
+    const rows = socLastEvents.filter(e => {
+      if (filt === '403') return e.status === 403;
+      if (filt === 'THREAT') return e.threat === 'AI_BOT' || e.threat === 'FACETED_FLOOD' || e.threat === 'SPOOFED_BOTNET';
+      return true;
+    });
+    if (!rows.length) {
+      box.innerHTML = '<div style="color:#64748b;padding:12px;">Seçili filtreye uyan yeni olay bekleniyor...</div>';
+      return;
+    }
+    box.innerHTML = rows.map(e => {
+      const stCls = e.status === 403 ? 'soc-st-403' : (e.status >= 500 ? 'soc-st-5xx' : 'soc-st-200');
+      const tagCls = e.status === 403 ? 'soc-tag soc-tag-threat' : 'soc-tag soc-tag-ok';
+      const banBtn = e.status === 403 ? `<button type="button" class="soc-ban-mini" onclick="sgSocBanIp('${escHtml(e.ip)}')">BAN</button>` : '';
+      return `<div class="soc-line">
+        <span style="color:#64748b;">[${escHtml(e.ts)}]</span>
+        <span class="${stCls}">${e.status}</span>
+        <span class="${tagCls}">${escHtml(e.threat)}</span>
+        <span style="color:#93c5fd;">${escHtml(e.domain)}</span>
+        <span style="color:#F89C81;">${escHtml(e.ip)} <small style="color:#94a3b8;">(${escHtml(e.cc)})</small></span>
+        <span style="color:#e2e8f0;word-break:break-all;">${escHtml(e.method)} ${escHtml(e.path)}</span>
+        ${banBtn}
+      </div>`;
+    }).join('');
+  };
+
+  window.sgSocPollNow = async function () {
+    if (!socOpen || socPaused) return;
+    const dom = (document.getElementById('socDomainSelect') || {}).value || 'ALL';
+    try {
+      const res = await sgApiCall('/firewall/securityShieldApi', { action: 'live_traffic_feed', domain: dom, limit: 65 });
+      if (!res || !res.status) return;
+      if (res.server_coords) socServerCoords = res.server_coords;
+      document.getElementById('socClock').textContent = res.server_time || '';
+      const sum = res.summary || {};
+      document.getElementById('socKpi403').textContent = sum.blocked_403 ?? 0;
+      document.getElementById('socKpi200').textContent = sum.allowed_200 ?? 0;
+      document.getElementById('socKpiLoad').textContent = sum.load_avg || '-';
+      document.getElementById('socKpiPhp').textContent = sum.active_lsphp ?? 0;
+      document.getElementById('socKpiCountries').textContent = (sum.top_countries || []).map(c => c.cc + ':' + c.count).join(' · ') || 'Temiz';
+
+      if (!socDomainsPopulated && Array.isArray(res.domains)) {
+        const sel = document.getElementById('socDomainSelect');
+        res.domains.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d; opt.textContent = d;
+          sel.appendChild(opt);
+        });
+        socDomainsPopulated = true;
+      }
+
+      socLastEvents = res.events || [];
+      window.sgSocRenderCli();
+
+      // Spawn animated arcs for recent events (limit 24 active arcs for 60fps smoothness)
+      const slice = socLastEvents.slice(0, 18);
+      slice.forEach((ev, idx) => {
+        if (socArcs.length < 32 && (ev.lat || ev.lon)) {
+          socArcs.push({
+            lat: ev.lat, lon: ev.lon, cc: ev.cc, status: ev.status,
+            p: -(idx * 0.04), speed: ev.status === 403 ? 0.018 : 0.012
+          });
+        }
+      });
+    } catch (err) {
+      document.getElementById('socStreamStatus').textContent = 'BAĞLANTI YENİLENİYOR...';
+    }
+  };
+
+  window.sgSocSetMode = function (mode) {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.setAttribute('data-mode', mode);
+    ov.querySelectorAll('[data-soc-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-soc-mode') === mode));
+    setTimeout(resizeCanvas, 30);
+  };
+
+  window.sgSocTogglePause = function () {
+    socPaused = !socPaused;
+    document.getElementById('socPauseBtn').textContent = socPaused ? '▶ Devam Et' : '⏸ Duraklat';
+    document.getElementById('socStreamStatus').textContent = socPaused ? 'DURAKLATILDI' : 'CANLI AKIŞ (2.5s)';
+    if (!socPaused) window.sgSocPollNow();
+  };
+
+  window.sgSocBanIp = async function (ip) {
+    if (!confirm(ip + ' adresini Fail2Ban (cyberpanel-aibot) ile banlamak istiyor musunuz?')) return;
+    const res = await sgApiCall('/firewall/securityShieldApi', { action: 'soc_ban_ip', ip: ip });
+    alert((res && res.message) ? res.message : 'İşlem tamamlandı.');
+  };
+
+  window.sgSocOpen = function (mode) {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.classList.add('is-open');
+    ov.setAttribute('aria-hidden', 'false');
+    socOpen = true;
+    socPaused = false;
+    document.getElementById('socPauseBtn').textContent = '⏸ Duraklat';
+    window.sgSocSetMode(mode || 'hybrid');
+    resizeCanvas();
+    window.sgSocPollNow();
+    if (socTimer) clearInterval(socTimer);
+    socTimer = setInterval(window.sgSocPollNow, 2500);
+    if (socAnimId) cancelAnimationFrame(socAnimId);
+    socAnimId = requestAnimationFrame(drawMapLoop);
+  };
+
+  window.sgSocClose = function () {
+    const ov = document.getElementById('sgSocOverlay');
+    ov.classList.remove('is-open');
+    ov.setAttribute('aria-hidden', 'true');
+    socOpen = false;
+    if (socTimer) { clearInterval(socTimer); socTimer = null; }
+    if (socAnimId) { cancelAnimationFrame(socAnimId); socAnimId = null; }
+  };
+
+  window.addEventListener('resize', () => { if (socOpen) resizeCanvas(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && socOpen) window.sgSocClose(); });
+})();
 </script>
 {% endblock %}
